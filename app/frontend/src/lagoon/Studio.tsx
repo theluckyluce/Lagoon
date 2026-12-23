@@ -28,8 +28,14 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
   const [error,warn]=useState('')
   const [busy,working]=useState(false)
   const [rooms,showRooms]=useState<SavedRoom[]>([])
+  const [unreadable,setUnreadable]=useState(false)
   const resumable=rooms.filter(r=>!r.archived&&r.phase!=='finished')
-  async function refreshRooms(){showRooms(await api('/api/lagoon/rooms'))}
+  async function refreshRooms(){
+    const res=await hostFetch('/api/lagoon/rooms')
+    if(!res.ok)throw Error('Could not load saved games. Check storage and host access.')
+    setUnreadable(res.headers.has('X-Lagoon-Storage-Warning'))
+    showRooms(await res.json())
+  }
   async function recover(code:string){
     const res=await api<Reply>('/api/lagoon/rooms/'+code+'/recover','POST')
     localStorage.setItem('lagoon:host:'+code,res.key!)
@@ -92,6 +98,8 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
   return <div className="lg-desk lg-studio">
     <header><b className="lg-brand">Lagoon</b>{page==='setup'&&<button disabled={busy} onClick={()=>{show('saved');void run(refreshRooms)}}>Saved games</button>}{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
     <main>
+    {unreadable&&<p role="alert">Some saves could not be read. Stop the launcher and check your backup before changing saved games.</p>}
+    {rooms.some(r=>r.damaged)&&page!=='saved'&&<p role="alert">A save needs recovery. Open Saved games to review the previous copy.</p>}
     {page==='saved'?<SavedGames rooms={rooms} busy={busy} refresh={()=>run(refreshRooms)} open={code=>run(()=>recover(code))}
       manage={async(room,change)=>{
         let result:{freed:number;retained:number}|undefined

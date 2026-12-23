@@ -113,6 +113,23 @@ Follow [saved-game management](RECOVERY.md#manage-saved-games) for reopening gam
 
 The disposable Windows production build and all eight browser runs passed, including saved games, six-player LAN play and restart recovery. All 66 frontend tests and 98 of 99 backend tests passed. Windows still denied symlink creation in the existing MCP fixture. Cleanup tests covered shared files, linked directories, malformed saves and invalid paths. Both deployment shell scripts passed syntax checks. Linux deployment tests still require `fcntl`.
 
+## M8 — Stabilization and release readiness
+
+**Implementation and Windows automation complete. Physical sign-off pending.**
+
+- [x] Close late registration at the last scheduled clue and explain waiting during a collection. Preserve rejoin access.
+- [x] Retain playback checkpoints through the interval between a buzz and a TV pause report.
+- [x] Keep a previous save, expose storage failures, pause safely, and support host recovery. Protect pinned copies during creation, recovery and deletion.
+- [x] Isolate the Windows file symlink fixture. Exercise failure paths, ten players, long content, reconnects and simultaneous entries.
+- [x] Rehearse a fresh Windows install, verify launcher rebuilds, consolidate guides and run the disposable regression suite.
+- [ ] Final physical rehearsal before release. Check TV speaker levels, long clues, standings, selectors, phone sleep and reconnect, and saved-game restoration.
+
+### M8 release checks
+
+A fresh installation using the application lockfiles passed. The launcher detected changed inputs and a missing frontend, rebuilt each time and served a healthy loopback endpoint. The Windows suite passed 66 frontend and 106 backend tests with one additional backend fixture skipped because Windows denied file symlink creation. The remaining MCP assertions ran. Both deployment shell scripts passed syntax checks. The optional Linux Python suite requires `fcntl`, unavailable on Windows.
+
+All nine browser runs passed with disposable data. The new walkthrough used ten Chromium phone contexts, two buzzer rounds, a simultaneous written round, long content, reconnects and a final score check. The saved-game run blocked a backup write, verified the primary remained intact, resumed after retry, and recovered a truncated save from the previous copy. Backup and restore verified seven files. A separate 12 MB shared-media test preserved the clip through repeated archive cycles and removed it only after deleting the last referencing room. Use [the physical checklist](HOST_GUIDE.md#final-physical-rehearsal) before tagging a release.
+
 ## Future home-server migration
 
 Docker is optional. Revisit these checks only at project finalization if a container deployment is chosen. Windows hosting has no Docker dependency.

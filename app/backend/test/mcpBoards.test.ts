@@ -136,8 +136,16 @@ test('stdio board tools preserve access checks, versioned saves, and backup medi
   assert.deepEqual(await readFile(path.join(fileDir, 'download.mp3')), audio);
   assert.equal((await call('download_media', { source: '/media/../clue.mp3' })).isError, true);
   assert.equal((await call('download_media', { source: media.url, filename: '../download.mp3' })).isError, true);
-  await symlink(path.join(dir, 'media', media.filename), path.join(fileDir, 'link.mp3'));
-  assert.equal((await call('upload_media', { filename: 'link.mp3' })).isError, true);
+  await t.test('reject a linked media input', async linkTest => {
+    try {
+      await symlink(path.join(dir, 'media', media.filename), path.join(fileDir, 'link.mp3'));
+    } catch (error) {
+      if (process.platform !== 'win32' || (error as NodeJS.ErrnoException).code !== 'EPERM') throw error;
+      linkTest.skip('Windows denied creation of the file symlink fixture');
+      return;
+    }
+    assert.equal((await call('upload_media', { filename: 'link.mp3' })).isError, true);
+  });
   assert.equal((await call('upload_media', { filename: '../clue.mp3' })).isError, true);
 
   const movedRound = latest.rounds[0];

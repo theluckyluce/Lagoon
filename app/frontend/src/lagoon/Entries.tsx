@@ -77,7 +77,7 @@ export function PhoneEntries({v,act}:Props){
   if(v.phase==='verbal')return <h2>{f.selected} answers aloud</h2>
   if(v.phase==='review'||v.phase==='resolved')return <h2>{v.last??'Answers closed'}</h2>
   if(v.phase==='ready')return <h2>Wagers closed</h2>
-  if(!mine)return <h2>Watch the TV</h2>
+  if(!mine)return <h2>{v.phase==='collect'?'You’ll play from the next clue':'Watch the TV'}</h2>
   if(mine.locked)return <h2>{stakes?'Wager locked':'Answer locked'}</h2>
   if(!mine.allowed)return <h2>Discuss with your captain</h2>
   return <form className="lg-entry" onSubmit={e=>{e.preventDefault();clearTimeout(timer.current);act('submit',undefined,{entry:value})}}>

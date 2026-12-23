@@ -53,7 +53,7 @@ export type HistoryItem={at:number;round:string;clue:string;name:string;delta:nu
 export type View = {
   selector?:string; upcoming?:Pick<Tile,'category'|'value'>
   effects?:{volume:number}
-  paused?:boolean; frozen?:number; history?:HistoryItem[]
+  storageError?:boolean; paused?:boolean; frozen?:number; history?:HistoryItem[]
   input?:RoundInput; disclosed?:string
   title?:string; teams?:boolean; practice?:boolean; practiced?:string[]; kind?:string; settings?:Rules
   media?:Clip; voice?:Clip; solution?:Clip; scoreboard?:boolean
@@ -69,6 +69,7 @@ export type Action = 'resume'|'progress'|'announce'|'draft'|'submit'|'close'|'fl
   'wrong' | 'pass' | 'undo' | 'continue' | 'advance'
 export type Command = { id: string; attempt: number; action: Action; tile?: string; entry?:Entry; amount?:number; playback?:number; position?:Position }
 export type SavedRoom = {
+  damaged?:boolean
   code:string; title:string; phase:Phase; at:number; revision:number; archived:boolean
   connected:number; players:number; bytes:number; mediaBytes:number; missing:number
 }

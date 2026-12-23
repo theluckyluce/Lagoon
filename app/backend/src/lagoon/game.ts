@@ -8,7 +8,7 @@ export type Question = Tile & { final?:boolean; prompt: string; answer: string; 
 type Turn = {
   lastCorrect?:string; nextTurn?:string
   collection?:Collection; announced?:boolean
-  position?:Position; playback?:number; opened?:number; reaction?:number; locked?:Record<string,number>
+  fallback?:Position; position?:Position; playback?:number; opened?:number; reaction?:number; locked?:Record<string,number>
   revealed?:boolean; correction?:string
   phase: Phase; active?: string; winner?: string; excluded: string[]; deadline?: number
   last?: string; players: Player[]; played: string[]
@@ -57,7 +57,10 @@ export function createGame(code: string, options: Rules, short: boolean, source?
 }
 export function join(g: Game, name: string) {
   if(g.paused)throw Error('Room paused. Wait for the host to resume.')
-  if (g.boards.final&&current(g).slot.id==='final')throw Error('The final round has started.')
+  const {slot,left,clue}=current(g)
+  if(slot.id==='final')throw Error('The final round has started.')
+  if(slot.id==='custom'&&(!left.length||(left.length===1&&clue&&left[0]===clue&&g.phase!=='preview')))
+    throw Error('Registration closed for the last clue.')
   if ((g.phase !== 'lobby' && (!g.rules.late||g.phase==='finished')) || g.players.length >= 10) throw Error('This lobby is closed or full.')
   if (g.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) throw Error('Choose a different name.')
   const id = crypto.randomUUID()
@@ -156,11 +159,12 @@ function check(ok: unknown): asserts ok {
 }
 function checkpoint(g: Game): Turn {
   const {collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction} = g
-  return structuredClone({lastCorrect:g.lastCorrect,collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction})
+  return structuredClone({fallback:g.fallback,lastCorrect:g.lastCorrect,collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction})
 }
 function clear(g: Game) {
   g.phase='board'
   delete g.collection
+  delete g.fallback
   delete g.announced
   delete g.position
   delete g.playback
@@ -224,6 +228,7 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
     if(cmd.action==='position'){
       check(phase==='answering'&&cmd.position)
       if(g.position)return false
+      delete g.fallback
       g.position=cmd.position
       return true
     }
@@ -242,6 +247,7 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
     check((g.locked?.[actor]??0)<=now)
     check(phase==='open' && g.players.some(p=>p.id===actor) && !g.excluded.includes(actor))
     g.reaction=Math.max(0,now-(g.opened??now))
+    g.fallback=g.position
     delete g.position
     g.winner=actor
     g.phase='answering'
@@ -379,7 +385,11 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
         delete g.winner
         if(!correct&&g.rules.repeat)g.excluded=[]
         if (!correct)g.excluded.push(...(g.rules.teamBlock?members:[p]).map(m=>m.id))
-        if (!correct && g.rules.retry!==false && g.excluded.length<g.players.length) g.phase='open'
+        if (!correct && g.rules.retry!==false && g.excluded.length<g.players.length) {
+          g.position??=g.fallback
+          delete g.fallback
+          g.phase='open'
+        }
         else { g.phase='resolved'; g.played.push(clue.id) }
         break
       }
@@ -394,6 +404,7 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
         delete g.collection
         delete g.position
         delete g.reaction
+        delete g.fallback
         delete g.lastCorrect
         Object.assign(g,old)
         if (remaining!==undefined) g.deadline=now+remaining

@@ -57,7 +57,7 @@ function Grid({v,act}:{v:View;act?:Act}){
   if(act&&v.slot.format==='sequence')return <div className="lg-panel">{v.board.map((t,i)=><div className="lg-line" key={t.id}><b>{i+1}. {t.category} · {money(t.value)}</b><button disabled={v.phase!=='board'||next!==t} onClick={()=>act('pick',t.id)}>{v.played.includes(t.id)?'Played':next===t?'Preview':'Waiting'}</button></div>)}</div>
   const categories=[...new Set(v.board.map(t=>t.category))]
   return <div className="lg-grid" data-single={categories.length===1}>{categories.map(category=><div key={category}>
-    <div className="lg-cat">{category}</div>
+    <div className="lg-cat" data-long={category.length>14}>{category}</div>
     {v.board.filter(t=>t.category===category).map(t=>
     <button key={t.id} aria-label={categories.length>1?category+' '+money(t.value):money(t.value)}
       className={(v.active?.id===t.id?'chosen ':'')+(v.played.includes(t.id)?'spent':'')}
@@ -73,7 +73,7 @@ function Lobby({v}:{v:View}){
 }
 function Result({v}:{v:View}){
   const leaders=sorted(v).filter(p=>p.score===sorted(v)[0].score)
-  return <div className="lg-result"><small>{leaders.length>1?'Shared victory':'Winner'}</small><h2>{leaders.map(p=>p.name).join(' · ')}</h2><strong>{money(leaders[0].score)}</strong></div>
+  return <div className="lg-result" data-many={leaders.map(p=>p.name).join(' · ').length>36}><small>{leaders.length>1?'Shared victory':'Winner'}</small><h2>{leaders.map(p=>p.name).join(' · ')}</h2><strong>{money(leaders[0].score)}</strong></div>
 }
 function Adjust({v,act}:Props){
   const [delta,set]=useState('')
@@ -96,9 +96,9 @@ function Paused({v,act}:Props){
     <div className="lg-center"><small>{round(v)}</small><h1>Game paused</h1>
       {v.frozen!==undefined&&<p>{Math.ceil(v.frozen/1000)} seconds remaining</p>}
       {role==='host'?<>
-        <p>Room restored. Resume when your players and TV are ready.</p>
+        <p role="status">{v.storageError?'Save failed. Play is paused at the last saved state. Check free space and write access, then retry. Repeat any unconfirmed action.':'Room restored. Resume when your players and TV are ready.'}</p>
         <a target="_blank" rel="noreferrer" href={tvUrl(v)}>Open TV ↗</a>
-        <button className="lg-primary" onClick={()=>act('resume')}>Resume game</button>
+        <button className="lg-primary" onClick={()=>act('resume')}>{v.storageError?'Retry save and resume':'Resume game'}</button>
       </>:<p>Waiting for the host to resume.</p>}
     </div>
   </div>
@@ -182,7 +182,8 @@ function Host({v,act,presence}:Props & {presence?:Presence}){
 }
 function TV({v,act}:Props){
   const {active,phase}=v
-  return <div className="lg-tv lg-teal">
+  const length=Math.max(v.prompt?.length??0,v.answer?.length??0,v.input?.publicRow?.text?.length??0)
+  return <div className="lg-tv lg-teal" data-length={length>250?'extra':length>105?'long':'short'}>
     <header><Brand title={v.title}/><Effects v={v}/>{v.selector&&<small>{v.selector} chooses</small>}<small>{phase==='lobby'?'Room '+v.code:phase==='finished'?'Final scores':round(v)}</small></header>
     {phase==='lobby'?<Lobby v={v}/>:<>
       {phase==='standings'?<Standings v={v}/>:phase==='finished'?<Result v={v}/>:phase==='board'?

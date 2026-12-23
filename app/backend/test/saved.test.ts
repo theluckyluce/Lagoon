@@ -6,7 +6,7 @@ import path from 'node:path'
 import {tmpdir} from 'node:os'
 import {createGame} from '../src/lagoon/game.js'
 import {classic} from '../src/shared/lagoon.js'
-import {changeRoom,describeRoom,readRoom,removeArchived,type Room} from '../src/lagoon/saved.js'
+import {changeRoom,describeRoom,readRoom,removeArchived,repairRoom,persist,type Room} from '../src/lagoon/saved.js'
 
 async function fixture(t:TestContext){
   const folder=await mkdtemp(path.join(tmpdir(),'lagoon-save-'))
@@ -23,6 +23,38 @@ async function fixture(t:TestContext){
   await save(room)
   return {folder,room,name,clip,save}
 }
+test('recovery requires damaged primary, owner and matching previous revision',async t=>{
+  const {folder,room}=await fixture(t)
+  const updated={...room,revision:1,title:'Second revision'}
+  await persist(folder,updated)
+  await assert.rejects(repairRoom(folder,room.code,room.owner,0),/readable/)
+  const primary=path.join(folder,room.code+'.json')
+  await writeFile(primary,'{')
+  await assert.rejects(persist(folder,updated))
+  await assert.rejects(repairRoom(folder,room.code,'bob',0))
+  await assert.rejects(repairRoom(folder,room.code,room.owner,2))
+  assert.equal(await readFile(primary,'utf8'),'{')
+  await repairRoom(folder,room.code,room.owner,0)
+  const restored=(await readRoom(folder,room.code)).game
+  assert(restored.archived)
+  assert.equal(restored.title,room.title)
+  assert.equal(restored.hostKey,room.hostKey)
+  assert.equal((await readRoom(folder,room.code,true)).game.revision,0)
+})
+
+test('exclusive create never replaces a save and previous copies protect shared media',async t=>{
+  const {folder,room,save,clip}=await fixture(t)
+  await assert.rejects(persist(folder,{...room,title:'Collision'},true),{code:'EEXIST'})
+  assert.equal((await readRoom(folder,room.code)).game.title,room.title)
+  const other=structuredClone(room)
+  other.code='FGHJK'
+  await save(other)
+  delete other.boards.a[0].source
+  await persist(folder,other)
+  await removeArchived(folder,room)
+  assert.equal(await readFile(clip,'utf8'),'image')
+})
+
 test('saved room summaries are owner-only, count repeated clips once and omit answers and keys',async t=>{
   const {folder,room}=await fixture(t)
   assert.equal(await describeRoom(folder,room.code,'bob',1),undefined)
@@ -43,6 +75,29 @@ test('delete removes only the exclusive pinned copy and ignores unrelated files'
   await assert.rejects(readRoom(folder,room.code),{code:'ENOENT'})
   assert.equal(await readFile(keep,'utf8'),'keep')
 })
+test('repeated archive cycles and deletion preserve a large clip until the last room is removed',async t=>{
+  const {folder,room,save,clip,name}=await fixture(t)
+  const size=12*1024*1024
+  await writeFile(clip,Buffer.alloc(size,7))
+  const other=structuredClone(room)
+  other.code='GHJKL'
+  other.boards.a[0].source!.mediaUrl='/api/lagoon/media/GHJKL/'+name
+  delete other.boards.a[0].source!.responseMediaUrl
+  await save(other)
+  for(const g of [room,other]){
+    for(let i=0;i<6;i++){
+      g.archived=!g.archived
+      g.revision++
+      await persist(folder,g)
+      assert.equal((await readRoom(folder,g.code)).game.archived,g.archived)
+      assert.equal((await describeRoom(folder,g.code,g.owner,0))?.mediaBytes,size)
+    }
+  }
+  assert.equal((await removeArchived(folder,room)).freed,0)
+  assert.equal((await removeArchived(folder,other)).freed,size)
+  await assert.rejects(readFile(clip),{code:'ENOENT'})
+})
+
 test('a different owner’s archived room protects shared media',async t=>{
   const {folder,room,save,clip,name}=await fixture(t)
   const other=structuredClone(room)

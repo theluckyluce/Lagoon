@@ -1,6 +1,5 @@
-import { setTimeout as delay } from 'node:timers/promises'
 import { randomInt, randomUUID } from 'node:crypto'
-import { mkdir, readdir, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import type { Server } from 'socket.io'
 import { z } from 'zod'
@@ -12,7 +11,7 @@ import { getBoard } from '../storage/boardStorage.js'
 import { requireHostPasscode } from '../middleware/requireHostPasscode.js'
 import { canAccessBoard, getHostUser } from '../middleware/adminAuth.js'
 import { expire, act, createGame, join, project } from './game.js'
-import {changeRoom,describeRoom,readRoom,removeArchived,roomFile,type Room} from './saved.js'
+import {changeRoom,describeRoom,persist,readRoom,recoverable,repairRoom,removeArchived,roomFile,type Room} from './saved.js'
 import type { Reply, Role, SavedRoom } from '../shared/lagoon.js'
 
 const code = z.string().regex(/^[A-Z2-9]{5}$/)
@@ -49,7 +48,7 @@ function roomCode() { return Array.from({length:5},()=>alphabet[randomInt(alphab
 export function registerLagoon(io: Server, data: string, app:Express) {
   const channel=io.of('/lagoon')
   const folder=path.resolve(data,'lagoon')
-  const file=(id:string)=>path.join(folder,id+'.json')
+  const storageErrors=new Set<string>()
   const rooms=new Map<string,Room>()
   const pending=new Map<string,Promise<void>>()
 
@@ -99,6 +98,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     try{
       const owner=getHostUser(req.headers,req.header('X-Host-Passcode'))!.id
       const list:SavedRoom[]=[]
+      let unreadable=false
       await mkdir(folder,{recursive:true})
       for(const name of await readdir(folder)){
         if(!roomFile.test(name))continue
@@ -106,8 +106,16 @@ export function registerLagoon(io: Server, data: string, app:Express) {
         try{
           const summary=await describeRoom(folder,id,owner,channel.adapter.rooms.get(id)?.size??0)
           if(summary)list.push(summary)
-        }catch{console.warn('Unreadable room snapshot',id)}
+        }catch{
+          try{
+            const g=await recoverable(folder,id)
+            if(g.owner===owner)list.push({code:id,title:g.title??'Untitled',damaged:true,phase:g.phase,
+              at:g.savedAt??0,revision:g.revision,archived:true,connected:0,players:g.players.length,
+              bytes:0,mediaBytes:0,missing:0})
+          }catch{unreadable=true}
+        }
       }
+      if(unreadable)res.set('X-Lagoon-Storage-Warning','unreadable')
       res.set('Cache-Control','no-store').json(list.sort((a,b)=>b.at-a.at))
     }catch(error){next(error)}
   })
@@ -132,6 +140,14 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     const change=input.data
     // Serialize with the same room's joins, socket commands and timer checkpoints.
     const task=(pending.get(id)??Promise.resolve()).then(async()=>{
+      if(change.action==='repair'){
+        if(rooms.has(id)||channel.adapter.rooms.get(id)?.size){
+          res.status(409).json({error:'Stop the launcher, back up your data and restart before recovery.'});return
+        }
+        await repairRoom(folder,id,owner,change.revision)
+        res.sendStatus(204)
+        return
+      }
       const {game:saved}=await readRoom(folder,id)
       const live=rooms.get(id)
       if(live&&(live.hostKey!==saved.hostKey||live.revision!==saved.revision||live.owner!==saved.owner)){
@@ -153,6 +169,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
         }
         const result=await removeArchived(folder,saved)
         rooms.delete(id)
+        storageErrors.delete(id)
         clearTimeout(alarms.get(id))
         alarms.delete(id)
         res.json(result)
@@ -193,21 +210,27 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     res.sendFile(local,{cacheControl:false})
   })
   async function commit(g: Room, initial=false) {
-    await mkdir(folder,{recursive:true})
-    const dest=file(g.code)
-    const temp=initial ? dest : dest+'.'+randomUUID()+'.tmp'
-    g.savedAt=Date.now()
-    await writeFile(temp,JSON.stringify({version:1,game:g}),{flag:'wx',mode:0o600,flush:true})
-    if(!initial){
-      // A Windows reader can briefly block replacement. Keep the prior snapshot intact.
-      for(let retry=0;;retry++){
-        try{await rename(temp,dest);break}
-        catch(error){
-          const code=(error as NodeJS.ErrnoException).code
-          if(process.platform!=='win32'||retry>=4||(code!=='EPERM'&&code!=='EBUSY'))throw error
-          await delay(15*2**retry)
+    try{
+      await mkdir(folder,{recursive:true})
+      g.savedAt=Date.now()
+      await persist(folder,g,initial)
+      storageErrors.delete(g.code)
+    }catch(error){
+      const live=rooms.get(g.code)
+      if(!initial&&live){
+        storageErrors.add(g.code)
+        clearTimeout(alarms.get(g.code))
+        alarms.delete(g.code)
+        if(!live.paused){
+          live.paused=true
+          live.attempt++
+          if(live.deadline!==undefined)live.frozen=Math.max(0,live.deadline-Date.now())
+          delete live.deadline
+          live.locked={}
         }
+        broadcast(live)
       }
+      throw Object.assign(Error('Storage unavailable.'),{code:'EIO',cause:error})
     }
     rooms.set(g.code,g)
     scheduleClose(g)
@@ -221,11 +244,16 @@ export function registerLagoon(io: Server, data: string, app:Express) {
       pending.set(id,task)
     }
   },1000).unref()
+  function view(g:Room,access:Access){
+    const state=project(g,access.role,access.player)
+    if(access.role==='host'&&storageErrors.has(g.code))state.storageError=true
+    return state
+  }
   function broadcast(g:Room) {
     for(const id of channel.adapter.rooms.get(g.code)??[]) {
       const peer=channel.sockets.get(id)
       const access:Access|undefined=peer?.data.access
-      if (peer && access?.code===g.code) peer.emit('view',project(g,access.role,access.player))
+      if (peer && access?.code===g.code) peer.emit('view',view(g,access))
     }
   }
   function presence(code:string){
@@ -264,33 +292,39 @@ export function registerLagoon(io: Server, data: string, app:Express) {
           if(msg.boardId&&(!board||!canAccessBoard(board,user.id)||board.updatedAt!==msg.version))
             throw Error('Board unavailable or changed. Reload the library.')
           const g={...createGame(id,msg.rules??{regular,format,seconds,final:false},short,board??undefined),owner:user.id}
-          if(board){
-            const clues=Object.values(g.boards).flat().map(t=>t.source)
-
-            const urls=new Set(clues.flatMap(q=>[q?.mediaUrl,q?.clueAudioUrl,q?.responseMediaUrl]))
-            const files=new Map<string,string>()
-            for(const url of urls){
-              if(!url)continue
-              if(!url.startsWith('/media/'))throw Error('Live playback requires an uploaded file. Replace external links before hosting.')
-              const name=url.slice(7)
-              const local=uploadedMediaPath(path.join(data,'media'),name)
-              if(!local||!await canReadUploadedMedia(name,user.id)||!await lstat(local).then(s=>s.isFile(),()=>false))
-                throw Error('A media file is missing or inaccessible. Check this board in the editor.')
-              files.set(url,local)
+          const created:string[]=[]
+          try{
+            if(board){
+              const clues=Object.values(g.boards).flat().map(t=>t.source)
+              const urls=new Set(clues.flatMap(q=>[q?.mediaUrl,q?.clueAudioUrl,q?.responseMediaUrl]))
+              const files=new Map<string,string>()
+              for(const url of urls){
+                if(!url)continue
+                if(!url.startsWith('/media/'))throw Error('Live playback requires an uploaded file. Replace external links before hosting.')
+                const name=url.slice(7)
+                const local=uploadedMediaPath(path.join(data,'media'),name)
+                if(!local||!await canReadUploadedMedia(name,user.id)||!await lstat(local).then(s=>s.isFile(),()=>false))
+                  throw Error('A media file is missing or inaccessible. Check this board in the editor.')
+                files.set(url,local)
+              }
+              if(files.size)await mkdir(clips,{recursive:true})
+              const pinned=new Map<string,string>()
+              for(const [url,local] of files){
+                const name=randomUUID()+path.extname(local)
+                await copyFile(local,path.join(clips,name),constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL)
+                created.push(path.join(clips,name))
+                pinned.set(url,'/api/lagoon/media/'+id+'/'+name)
+              }
+              for(const q of clues)if(q)for(const field of ['mediaUrl','responseMediaUrl','clueAudioUrl'] as const){
+                const url=q[field]
+                if(url)q[field]=pinned.get(url)
+              }
             }
-            if(files.size)await mkdir(clips,{recursive:true})
-            const pinned=new Map<string,string>()
-            for(const [url,local] of files){
-              const name=randomUUID()+path.extname(local)
-              await copyFile(local,path.join(clips,name),constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL)
-              pinned.set(url,'/api/lagoon/media/'+id+'/'+name)
-            }
-            for(const q of clues)if(q)for(const field of ['mediaUrl','responseMediaUrl','clueAudioUrl'] as const){
-              const url=q[field]
-              if(url)q[field]=pinned.get(url)
-            }
+            await commit(g,true)
+          }catch(error){
+            for(const filename of created)await unlink(filename).catch(()=>console.warn('Could not remove unused clip.'))
+            throw error
           }
-          await commit(g,true)
           return reply({code:id,key:g.hostKey})
         }
         let current=await load(id)
@@ -330,7 +364,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
         await socket.join(id)
         reply({key:secret})
         if(msg.type==='join') broadcast(g)
-        else socket.emit('view',project(g,next.role,next.player))
+        else socket.emit('view',view(g,next))
         presence(id)
       }).catch((e:NodeJS.ErrnoException)=>{
         if(e.code && e.code!=='ENOENT') console.error('Lagoon storage error',e.code)

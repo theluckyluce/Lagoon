@@ -8,13 +8,21 @@ An interrupted live room opens paused. Wait for the displays and players, then c
 
 Players should use the same device, browser profile and URL. Their room key is stored under that browser origin. Clearing site data or changing the server IP can lose the player identity. A captain can be reassigned from the host during collection. Wait for the locked confirmation before leaving a page. An edit that has not reached the server can be lost. If a browser blocks audio, use the TV playback button.
 
+## Storage errors and damaged saves
+
+If an update fails to save, the running game pauses at the last committed state. Keep the launcher open while checking disk space, permissions and file locks. Choose **Retry save and resume** after correcting the cause. The retry saves the paused state and resumes play. Check scores and locked entries before repeating an action. A failed operation is never replayed automatically.
+
+Each successful replacement keeps one previous snapshot beside the current room file in `lagoon/`. Both contain private data. A new room has no previous copy until its first update. The previous copy can be a clock checkpoint or an earlier ruling. Keep full backups separately.
+
+If a room is damaged, stop the launcher and back up the entire data folder first. Restart with the same data path. Open **Saved games** and review the title, code and timestamp. If **Recover previous copy** is available, confirm only if you accept losing changes since that copy. The server replaces the unreadable file and puts the recovered game under **Archived**. Choose **Restore**, then open the game and check the scores and stage. If no valid previous copy is available, restore a verified external backup to a separate folder. Never edit a live snapshot.
+
 ## Manage saved games
 
-From **Game setup**, open **Saved games** and search by title or room code. **Open game** returns to the host controls. **View results** reopens a finished game. The list shows the last save time, player and connection counts, and the size of the snapshot plus its pinned media. The total includes readable saved games and archives for this host. It excludes boards, original uploads, presets and unreferenced files.
+From **Game setup**, open **Saved games** and search by title or room code. **Open game** returns to the host controls. **View results** reopens a finished game. The list shows the last save time, player and connection counts, and the size of the snapshot, its previous copy and pinned media. The total includes readable saved games and archives for this host. It excludes boards, original uploads, presets and unreferenced files.
 
 Close the room on all host, TV and phone tabs before making changes. Select **Refresh** to update connection counts. **Rename** changes the saved game's display title and leaves the board alone. **Archive** blocks access and preserves the room and media. To return, choose **Archived**, **Restore**, then open the game under **Games**. Resume an interrupted game when everyone is ready.
 
-To free space, make a private backup first. Choose **Delete** in the archive and type the room code. **Delete permanently** removes the saved game, including its private entries and history. The server checks other saves, including other owners’ archives, before removing exclusive pinned copies. If it cannot check a required snapshot, deletion stops. It never sweeps unknown files. A locked file or interrupted cleanup can leave an unused copy behind. Restoring a deleted game requires a backup.
+To free space, make a private backup first. Choose **Delete** in the archive and type the room code. **Delete permanently** removes the saved game and previous copy, including private entries and history. The server checks other saves, including other owners’ archives, before removing exclusive pinned copies. If it cannot check a required snapshot, deletion stops. It never sweeps unknown files. A locked file or interrupted cleanup can leave an unused copy behind. Restoring a deleted game requires a backup.
 
 ## Back up the entire Windows installation’s game data
 

@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import type {SavedRoom} from '@shared/lagoon'
 
-type Change = {action:'rename'|'archive'|'restore'|'delete';title?:string;confirm?:string}
+type Change = {action:'rename'|'archive'|'restore'|'delete'|'repair';title?:string;confirm?:string}
 type Props = {
   rooms:SavedRoom[]; busy:boolean; refresh:()=>void; open:(id:string)=>void
   manage:(room:SavedRoom,change:Change)=>Promise<{freed:number;retained:number}|undefined>
@@ -17,7 +17,7 @@ export default function SavedGames({rooms,busy,refresh,open,manage}:Props){
   const [editing,edit]=useState<{room:SavedRoom;action:'rename'|'delete'}>()
   const [text,set]=useState('')
   const [notice,report]=useState('')
-  const visible=rooms.filter(r=>r.archived===archived&&
+  const visible=rooms.filter(r=>!r.damaged&&r.archived===archived&&
     (r.title+' '+r.code).toLowerCase().includes(query.trim().toLowerCase()))
   const media=rooms.reduce((sum,r)=>sum+r.mediaBytes,0)
   async function change(r:SavedRoom,c:Change){
@@ -27,15 +27,22 @@ export default function SavedGames({rooms,busy,refresh,open,manage}:Props){
     edit(undefined)
     report(c.action==='delete'?'Deleted '+r.code+'. Released '+size(result.freed)+' of media.'+
       (result.retained?' Could not remove '+result.retained+' media copies.':''):
-      r.code+({rename:' renamed.',archive:' archived.',restore:' restored.'} as const)[c.action])
+      r.code+({repair:' recovered. Find it under Archived.',rename:' renamed.',archive:' archived.',restore:' restored.'} as const)[c.action])
   }
   return <section className="lg-saved">
     <h1>Saved games</h1>
     <div className="lg-split">
       <section className="lg-panel">
+        {rooms.filter(r=>r.damaged).map(r=><div key={r.code} role="alert">
+          <h3>{r.title} · {r.code}</h3>
+          <p>Unreadable save. The previous copy is from {new Date(r.at).toLocaleString()}. Back up before replacing the damaged file. Recent actions may be missing.</p>
+          <div className="lg-tools"><button disabled={busy} onClick={()=>{
+            if(confirm('Replace the unreadable save for '+r.code+' with the previous copy and archive it?'))void change(r,{action:'repair'})
+          }}>Recover previous copy</button></div>
+        </div>)}
         <div className="lg-tools">
           {[false,true].map(a=><button key={String(a)} aria-pressed={a===archived}
-            onClick={()=>{archive(a);edit(undefined)}}>{a?'Archived':'Games'} ({rooms.filter(r=>r.archived===a).length})</button>)}
+            onClick={()=>{archive(a);edit(undefined)}}>{a?'Archived':'Games'} ({rooms.filter(r=>!r.damaged&&r.archived===a).length})</button>)}
           <button disabled={busy} onClick={()=>{edit(undefined);refresh()}}>Refresh</button>
         </div>
         <input className="lg-wide" aria-label="Find a saved game" placeholder="Search by game name or room code"

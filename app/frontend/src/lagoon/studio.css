@@ -29,6 +29,24 @@
 .lg-tv .lg-lobby[data-large=true]>div:last-child{font-size:min(2vw,3vh);line-height:1.04}
 .lg-tv .lg-lobby[data-large=true] .lg-line{padding:.55vh 0}
 .lg-tv .lg-lobby[data-large=true] p{font:600 min(1.25vw,1.9vh) 'Segoe UI',sans-serif}
+.lg-cat,.lg-card,.lg-result,.lg-phone h2,.lg-tv .lg-lobby b,.lg-identity{overflow-wrap:anywhere;min-width:0}
+.lg-tv .lg-grid .lg-cat[data-long=true]{font-size:min(1.7vw,3vh);padding:.5em}
+.lg-tv .lg-band .lg-cat{width:fit-content;max-width:90%;padding:.3em 1.4em}
+.lg-tv[data-length=long] .lg-card{font-size:min(3.2vw,5.3vh)}
+.lg-tv[data-length=extra] .lg-card{font:600 min(2.15vw,3.8vh)/1.23 'Segoe UI',sans-serif;text-transform:none}
+.lg-tv:not([data-length=short]) .lg-card[data-visual=true]{font-size:min(2vw,3.3vh);gap:1vh}
+.lg-tv:not([data-length=short]) .lg-card :is(img,video){max-height:24vh}
+.lg-tv .lg-result[data-many=true] h2{font-size:min(3vw,5vh)}
+.lg-tv .lg-lobby .lg-line{min-width:0}
+.lg-identity .lg-brand{flex-shrink:0;white-space:nowrap}
+.lg-tv .lg-scores span{white-space:normal;overflow-wrap:anywhere;line-height:1.12}
+.lg-tv .lg-scores:has(>div:nth-child(7)){gap:.7vw}
+.lg-tv .lg-scores:has(>div:nth-child(7)) span{font-size:1.24vw;text-transform:none}
+.lg-tv .lg-scores:has(>div:nth-child(7)) b{font-size:2vw}
+.lg-tv .lg-grid button{overflow-wrap:anywhere}
+.lg-desk .lg-identity{flex-wrap:wrap}
+.lg-desk .lg-scores span{white-space:normal;overflow-wrap:anywhere}
+.lg-phone .lg-center,.lg-phone .lg-entry,.lg-phone .lg-line>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .lg-tv .lg-playback[hidden],.lg-tv video[hidden]{display:none}
 .lg-playback{max-width:100%;font:600 1.8vw 'Segoe UI',sans-serif}
 .lg-playback:empty{display:none}
