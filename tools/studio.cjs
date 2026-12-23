@@ -138,10 +138,10 @@ async function run(){
     await h.goto(room)
     await hit('Resume game')
     await see(h,'Original A')
-    await hit('Show clue & open buzzers');await hit('Close without points');await hit('Next round')
+    await hit('Show clue & open buzzers');await hit('Close without points');await hit('Show standings');await hit('Next round')
     if(room===second){
       await hit('$200');await see(h,'Original B')
-      await hit('Show clue & open buzzers');await hit('Close without points');await hit('Next round')
+      await hit('Show clue & open buzzers');await hit('Close without points');await hit('Show standings');await hit('Next round')
       await hit('$100');await see(h,'Pacific → Atlantic')
     }else{
       await hit('Preview');await see(h,'How deep?');await see(h,'42 m')

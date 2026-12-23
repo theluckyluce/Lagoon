@@ -75,15 +75,23 @@ async function run(){
     const a=await join('Ana'),b=await join('Bo')
     const answer=async(p,value)=>{await p.getByLabel('Your answer').fill(value);await click(p,'Submit answer');await see(p,'Answer locked')}
     const bet=async(p,value)=>{await p.getByLabel('Wager').fill(value);await click(p,'Lock wager');await see(p,'Wager locked')}
+    await see(tv,'Colors')
+    assert.equal(await tv.title(),'Colors · Lagoon')
+    assert.equal(await a.title(),'Colors · Lagoon')
     await hit('Start game');await hit('$100')
     await h.locator('select').selectOption({label:'Ana'})
     await hit('Collect wager');await bet(a,'75')
     assert(!(await tv.locator('body').innerText()).includes('75'))
     assert(!(await tv.locator('body').innerText()).includes('Secret prompt'))
     await hit('Close wagers');await hit('Show wager clue');await card('Secret prompt a0')
-    await hit('Correct');await see(a,'$75');await hit('Next round')
+    await hit('Correct');await see(a,'$75');await hit('Show standings');await hit('Next round')
     const pick=async n=>hit(sequence?'Preview':'$'+n)
+    if(sequence)await card('Colors · $100')
     await pick(100)
+    if(sequence){
+      await card('Colors · $100')
+      assert(!(await tv.locator('body').innerText()).includes('Secret prompt'))
+    }
     await hit('Announce type on TV');await card('Closest Guess')
     await hit('Show question');await card('Secret prompt custom0')
     await answer(a,'0.2')
@@ -118,7 +126,7 @@ async function run(){
       await click(p,'Submit answer');await see(p,'Answer locked')
     }
     await hit('Close answers');await hit('Apply scores');await see(a,'$675');await see(b,'$600')
-    await hit('Next round');await hit('Reveal category & collect wagers')
+    await hit('Show standings');await hit('Next round');await hit('Reveal category & collect wagers')
     await bet(a,'150');await bet(b,'125')
     await hit('Close wagers');await hit('Show final question');await card('Secret prompt final')
     await answer(a,'Atlantic');await a.reload();await see(a,'Answer locked');await answer(b,'Pacific');await hit('Close answers')

@@ -62,6 +62,8 @@ test('one winner, late ruling, stale taps, reconnect and exact undo',()=>{
   assert.deepEqual(g.played,[])
   send('right','host',19000)
   send('advance')
+  assert.equal(g.phase,'standings')
+  send('advance')
   assert.equal(project(g,'host').slot.id,'custom')
   assert.equal(project(g,'host').board[0].value,900)
   assert.deepEqual(g.players.map(p=>p.score),[-300,300])

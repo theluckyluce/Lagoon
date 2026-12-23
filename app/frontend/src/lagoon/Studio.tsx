@@ -86,7 +86,7 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   }
   return <div className="lg-desk lg-studio">
-    <header><b className="lg-brand">Friday <i>Night</i></b>{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
+    <header><b className="lg-brand">Lagoon</b>{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
     <main>
     {page==='editor'?<Editor source={editing} busy={busy} save={saveBoard} close={()=>show('library')}/>:page==='library'?<>
       <h1>Board library</h1>

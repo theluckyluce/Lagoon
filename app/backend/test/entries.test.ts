@@ -27,6 +27,10 @@ for(const regular of [1,2] as const)for(const wager of [false,true])for(const fi
         send('submit',b,undefined,'Yes');send('close');send('score')
       }else{send('buzz',a);send('right')}
       send('advance')
+      if(id!=='custom'||final){
+        assert.equal(g.phase,'standings')
+        send('advance')
+      }
     }
     if(final){
       send('reveal')
@@ -62,7 +66,7 @@ function game(kind:Question['kind'],settings:Partial<Settings>={}){
       categories:[{id:role,name:'Category',questions:[{id:role,clue:'Secret',value:200,
         kind:role==='a'?'buzzer':kind,response:kind==='guess'?'0.3':'Yes\nY',isDailyDouble:role==='a',
         items:['First','Second','Last']}]}]}))}
-  const g=createGame('ABCDE',{...classic,regular:1,...settings},false,source)
+  const g=createGame('ABCDE',{...classic,regular:1,standings:false,...settings},false,source)
   for(const name of ['Ada','Al','Jo','Tim'])join(g,name)
   const [a,b,c,d]=g.players.map(p=>p.id)
   const send=(action:Action,actor='host',args:Partial<Command>={},now=1)=>

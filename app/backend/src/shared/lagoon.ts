@@ -34,7 +34,7 @@ export function schedule(rules: Rules): Slot[] {
   }))
 }
 
-export type Phase = 'stakes'|'ready'|'collect'|'review'|'verbal'|'lobby' | 'board' | 'preview' | 'reading' | 'open' | 'answering' | 'resolved' | 'finished'
+export type Phase = 'standings'|'stakes'|'ready'|'collect'|'review'|'verbal'|'lobby' | 'board' | 'preview' | 'reading' | 'open' | 'answering' | 'resolved' | 'finished'
 export type Role = 'host' | 'tv' | 'phone'
 export type Player = { id: string; name: string; score: number; team?:string; captain?:boolean }
 export type Tile = { id: string; category: string; value: number }
@@ -51,6 +51,8 @@ export type RoundInput={
 }
 export type HistoryItem={at:number;round:string;clue:string;name:string;delta:number;score:number;action:Action}
 export type View = {
+  selector?:string; upcoming?:Pick<Tile,'category'|'value'>
+  effects?:{volume:number}
   paused?:boolean; frozen?:number; history?:HistoryItem[]
   input?:RoundInput; disclosed?:string
   title?:string; teams?:boolean; practice?:boolean; practiced?:string[]; kind?:string; settings?:Rules

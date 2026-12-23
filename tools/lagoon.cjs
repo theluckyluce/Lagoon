@@ -29,9 +29,27 @@ async function run(browser,regular){
   if(regular===1)await click(host,'Sequence')
   await host.getByLabel('Answer timer').selectOption('5')
   if(regular)await host.getByLabel('Sample size').selectOption('short')
+  if(regular){
+    await click(host,'Hosting')
+    await host.getByLabel('Next selector').selectOption('Last correct')
+    await click(host,'Presentation')
+    await click(host,'25%')
+    if(regular===2){
+      for(const label of ['Standings between rounds','Sound effects'])
+        await host.locator('.lg-line').filter({hasText:label}).getByRole('button',{name:'Off',exact:true}).click()
+    }
+  }
   await snap(host,'setup')
   await click(host,'Create room →')
   const link=await host.getByText('Open TV ↗').getAttribute('href')
+  await tv.addInitScript(()=>{
+    window.levels=[]
+    const ramp=AudioParam.prototype.linearRampToValueAtTime
+    AudioParam.prototype.linearRampToValueAtTime=function(value,time){
+      window.levels.push(value)
+      return ramp.call(this,value,time)
+    }
+  })
   await tv.goto(url+link)
   const qr=PNG.sync.read(await tv.locator('svg').screenshot())
   const join=jsQR(new Uint8ClampedArray(qr.data),qr.width,qr.height).data
@@ -51,10 +69,11 @@ async function run(browser,regular){
   const [, ,a,b]=pages
   await see(tv,'2 players joined')
   await snap(tv,'lobby')
+  if(await tv.getByRole('button',{name:'Enable sounds'}).isVisible())await click(tv,'Enable sounds')
   await click(host,'Start game')
   if(!regular){
     await tv.getByRole('button',{name:'Cars $300'}).waitFor()
-    assert.equal(await tv.getByRole('button').count(),25)
+    assert.equal(await tv.locator('.lg-grid button').count(),25)
     assert(await tv.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
     await snap(tv,'board')
     await click(host,'Cars $300')
@@ -86,6 +105,10 @@ async function run(browser,regular){
   assert.equal(await tv.getByText(/Mazda/i).count(),0)
   await see(host,'Time’s up · Waiting for host')
   await snap(host,'judge')
+  if(regular===1){
+    await tv.waitForFunction(()=>window.levels.length>=5)
+    assert.deepEqual(await tv.evaluate(()=>window.levels),[.17,.04,.04,.04,.04])
+  }else assert.deepEqual(await tv.evaluate(()=>window.levels),[])
   await click(host,'Wrong')
   await see(a,'Out')
   await see(tv,'Which type of engine powers the Mazda RX-8?')
@@ -101,8 +124,15 @@ async function run(browser,regular){
   await click(host,'Correct')
   await see(b,'$300')
   await see(a,'−$300')
+  if(regular===1){
+    await click(host,'Show standings')
+    await see(tv,'Standings')
+    assert.deepEqual(await tv.locator('.lg-standings span').allTextContents(),['Alex','Bea'])
+    await snap(tv,'standings')
+  }
   await click(host,'Next round')
   if(regular===2){
+    for(const page of [host,tv,b])await see(page,'Alex chooses')
     await click(host,'$600')
     await click(host,'Show clue & open buzzers')
     await click(host,'Close without points')

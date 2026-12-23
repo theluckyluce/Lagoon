@@ -76,6 +76,24 @@ The first demo uses one host, a TV and two independent phones. Load a short game
 
 **Exit check** — A host can start on the home network, finish both schedules, recover an interrupted game and reuse their saved boards without a paid domain. No public deployment is part of this plan.
 
+## M6 — Complete live rules and presentation
+
+**Complete for Windows home hosting.**
+
+- [x] Show who chooses the next board clue on the host, TV and phones. Players call their choice aloud and the host operates the board. With **Host**, the host chooses every clue. **Last correct** starts with the host and keeps the previous chooser after a miss or pass. **Lowest score** and **Take turns** use roster order, counting each team once. Use the first correct contestant in roster order for multiple correct entries. Sequences stay in editor order.
+- [x] When enabled, pause between rounds for ranked standings until the host advances. Keep this independent of the TV scoreboard. Go directly to results after the last round.
+- [x] Play optional TV buzzer and countdown cues. Apply countdown volume only to the timer. Leave uploaded media unchanged.
+- [x] Show only the upcoming category and value on the sequence TV before reveal, plus any type the host announces. Use Lagoon branding and the selected board title. Keep Friday Night as sample content.
+- [x] Verify rule behavior, undo, privacy and recovery with automated tests and a disposable Windows regression run.
+
+### Host walkthrough
+
+Choose **Next selector** under **Hosting**. Under **Presentation**, set **Standings between rounds**, **Sound effects** and **Countdown volume**. If the TV browser blocks audio, click **Enable sounds**. Listen for a winning buzz and timer cues at three, two, one and zero. With standings enabled, choose **Show standings** after the last ruling, then **Next round** when everyone is ready. Tied scores share a rank.
+
+### Verification
+
+The disposable Windows build passed. All 66 frontend tests and 93 of 94 backend tests passed. The existing Windows symlink fixture in `mcpBoards.test.ts` still failed with EPERM. The baseline, Lagoon, studio, buzzer, entries, loopback recovery and private LAN browser runs passed. Recovery included a restart during standings. Chromium checked the audio gain changes and mute setting. Physical speaker levels were not measured. The Linux deployment unit tests require `fcntl`, which is unavailable on Windows.
+
 ## Future home-server migration
 
 Docker verification is deferred until the move to the home server. Windows game nights can proceed independently.

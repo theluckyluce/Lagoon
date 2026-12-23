@@ -3,6 +3,18 @@
 .lagoon header,.lagoon .lg-line,.lg-scores,.lg-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .lagoon header{padding:18px 4vw;font-weight:600}
 .lagoon .lg-teal header{background:none;border-bottom:1px solid;padding:1.6vw 0}
+.lg-identity{display:flex;align-items:center;min-width:0;gap:4px;max-width:48%}
+.lg-identity span,.lg-tv header small,.lg-standings span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lg-tv .lg-identity span{font-size:1.55vw}
+.lg-phone .lg-identity{flex-direction:column;align-items:start}
+.lg-phone .lg-identity span{max-width:100%;font-size:13px}
+.lg-standings{width:min(720px,100%);margin:auto}
+.lg-standings h2{text-align:center}
+.lg-standings li{display:grid;grid-template-columns:2em 1fr auto;align-items:center;border-top:1px solid var(--line);padding:.45em;font-size:20px}
+.lg-tv .lg-standings{width:68vw;font-family:var(--display)}
+.lg-tv .lg-standings li{font-size:min(3vw,4.2vh);line-height:1.1;padding:.22em}
+.lg-tv .lg-standings h2{font-size:4.5vh;margin:0 0 2vh}
+.lg-tv .lg-enable{border:1px solid;border-radius:2em;padding:.35em .8em}
 .lg-brand{font:900 28px/1 Arial;letter-spacing:-.06em;text-transform:uppercase;transform:scaleX(.82);transform-origin:left}
 .lagoon main{max-width:1320px;padding:4vh 4vw;margin:auto}
 .lagoon button,.lagoon input,.lagoon select{font:inherit}

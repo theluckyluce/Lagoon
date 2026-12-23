@@ -6,6 +6,7 @@ import { classic, schedule, type View, type Player, type Phase, type Rules, type
 
 export type Question = Tile & { final?:boolean; prompt: string; answer: string; source?:Source }
 type Turn = {
+  lastCorrect?:string; nextTurn?:string
   collection?:Collection; announced?:boolean
   position?:Position; playback?:number; opened?:number; reaction?:number; locked?:Record<string,number>
   revealed?:boolean; correction?:string
@@ -88,6 +89,30 @@ function current(g: Game) {
   return {slot,board,clue,left,rounds:slots.length}
 }
 function tile({id,category,value}: Question): Tile { return {id,category,value} }
+// Teams choose as a single contestant in the order they first joined.
+const owner = (p: Player) => p.team ?? p.id
+function contestants(g:Game) {
+  return g.players.filter((p,i,list)=>list.findIndex(other=>owner(other)===owner(p))===i)
+}
+function selector(g:Game) {
+  const roster=contestants(g)
+  switch(g.rules.picker){
+    case 'Last correct': return roster.find(p=>owner(p)===g.lastCorrect)
+    case 'Lowest score': return roster.sort((a,b)=>a.score-b.score)[0]
+    case 'Take turns': return roster.find(p=>owner(p)===g.nextTurn)??roster[0]
+  }
+}
+function finishChoice(g:Game) {
+  if(g.rules.picker==='Take turns'){
+    const roster=contestants(g)
+    const index=roster.findIndex(p=>owner(p)===g.nextTurn)
+    g.nextTurn=owner(roster[(Math.max(0,index)+1)%roster.length])
+  }
+  if(g.collection){
+    const correct=contestants(g).find(p=>g.collection!.rows.some(r=>r.id===owner(p)&&r.correct&&r.scored))
+    if(correct)g.lastCorrect=owner(correct)
+  }
+}
 export function project(g: Game, role: Role, player?: string, now=Date.now()): View {
   const {slot,board,clue,left,rounds} = current(g)
   const host = role==='host'
@@ -96,8 +121,14 @@ export function project(g: Game, role: Role, player?: string, now=Date.now()): V
   const solved=g.phase==='resolved'&&!!g.revealed
   const media=host||(role==='tv'&&showing)
   const solution=host||(role==='tv'&&solved)
+  const waiting=g.phase==='board'||g.phase==='preview'
+  const chooser=waiting&&slot.format==='board'?selector(g):undefined
+  const next=role==='tv'&&waiting&&slot.format==='sequence'?left[0]:undefined
   const visible = host || g.phase!=='preview'
   return {
+    selector:waiting&&slot.format==='board'?(chooser?.team??chooser?.name??'Host'):undefined,
+    upcoming:next?{category:next.category,value:next.value}:undefined,
+    effects:role==='tv'&&g.rules.sound?{volume:g.rules.volume??50}:undefined,
     paused:g.paused,frozen:g.frozen,history:host?g.history:undefined,
     disclosed:g.announced&&clue?label(g,clue):undefined,
     input:clue?projectInput(g,clue,role,player):undefined,
@@ -125,7 +156,7 @@ function check(ok: unknown): asserts ok {
 }
 function checkpoint(g: Game): Turn {
   const {collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction} = g
-  return structuredClone({collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction})
+  return structuredClone({lastCorrect:g.lastCorrect,collection,announced,phase,active,winner,excluded,deadline,last,players,played,position,playback,opened,reaction,locked,revealed,correction})
 }
 function clear(g: Game) {
   g.phase='board'
@@ -337,6 +368,7 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
         check(phase==='answering' && p && clue)
         g.undo=checkpoint(g)
         const correct=cmd.action==='right'
+        if(correct)g.lastCorrect=owner(p)
         const penalty=g.rules.penalty==='none'?0:g.rules.penalty==='half'?Math.round(clue.value/2):clue.value
         const score=Math.max(g.rules.negative===false?0:-Infinity,p.score+(correct?clue.value:-penalty))
         const delta=score-p.score
@@ -362,6 +394,7 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
         delete g.collection
         delete g.position
         delete g.reaction
+        delete g.lastCorrect
         Object.assign(g,old)
         if (remaining!==undefined) g.deadline=now+remaining
         delete g.undo
@@ -369,11 +402,17 @@ export function act(g: Game, actor: string, cmd: Command, now=Date.now()): boole
       }
       case 'continue':
         check(phase==='resolved' && left.length)
+        if(slot.format==='board')finishChoice(g)
         clear(g)
         break
       case 'advance':
-        check(phase==='resolved' && !left.length)
+        check((phase==='resolved'||phase==='standings') && !left.length)
+        if(phase==='resolved'&&slot.format==='board')finishChoice(g)
         clear(g)
+        if(phase==='resolved'&&g.rules.standings&&g.cursor+1<rounds){
+          g.phase='standings'
+          break
+        }
         if (g.cursor+1===rounds) g.phase='finished'
         else {
           g.cursor++

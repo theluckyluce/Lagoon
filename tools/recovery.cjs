@@ -178,10 +178,14 @@ async function run(){
   await b.getByRole('button',{name:'Buzz',exact:true}).tap()
   await hit('Correct');await see(b,'$200')
   await restart('scoring')
+  await hit('Show standings')
+  await see(tv,'Standings')
+  await restart('standings')
+  await see(tv,'Standings')
   await hit('Next round')
   if(lan){
     await hit('$200');await hit('Show clue & open buzzers')
-    await hit('Close without points');await hit('Next round')
+    await hit('Close without points');await hit('Show standings');await hit('Next round')
   }
   await hit('$200');await hit('Show question')
   await c.getByLabel('Your answer').fill('Ocean')
@@ -196,7 +200,7 @@ async function run(){
   await click(c,'Submit answer');await see(c,'Answer locked')
   await hit('Close answers');await hit('Apply scores')
   await see(c,'$200');await see(b,'$400')
-  await hit('Next round');await hit('Reveal category & collect wagers')
+  await hit('Show standings');await hit('Next round');await hit('Reveal category & collect wagers')
   for(const p of [b,c]){
     await p.getByLabel('Wager').fill('100');await click(p,'Lock wager');await see(p,'Wager locked')
   }
