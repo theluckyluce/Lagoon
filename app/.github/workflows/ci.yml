@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  workflow_call:
+    outputs:
+      digest:
+        description: Digest of the tested and attested ARM64 image
+        value: ${{ jobs.publish.outputs.digest }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.project }} tests
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+        working-directory: ${{ matrix.project }}
+      - run: npm test
+        working-directory: ${{ matrix.project }}
+
+  deploy-tests:
+    name: Deployment checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/deploy -p 'test_*.py'
+      - run: bash -n scripts/deploy/smoke-test.sh
+
+  image:
+    name: ARM64 image smoke test
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t jeopardy-ci .
+      - name: Smoke test
+        run: scripts/deploy/smoke-test.sh jeopardy-ci
+      - name: Rehearse restoring a data volume
+        run: scripts/deploy/restore-test.sh jeopardy-ci
+      - name: Save tested image
+        run: docker image save jeopardy-ci -o "$RUNNER_TEMP/jeopardy.tar"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: '1.27.3' # Minimum required by OSV-Scanner v2.7.1
+          cache: false
+      - name: Scan the tested image
+        run: |
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+          report="$RUNNER_TEMP/jeopardy-image-vulnerabilities.json"
+          scan_status=0
+          "$(go env GOPATH)/bin/osv-scanner" scan image --archive "$RUNNER_TEMP/jeopardy.tar" \
+            --format json --output-file "$report" || scan_status=$?
+          if [[ "$scan_status" != 0 && "$scan_status" != 1 ]]; then
+            exit "$scan_status"
+          fi
+          jq -e '(.results | type) == "array"' "$report" >/dev/null
+          gzip -1 "$RUNNER_TEMP/jeopardy.tar"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: jeopardy-arm64
+          path: |
+            ${{ runner.temp }}/jeopardy.tar.gz
+            ${{ runner.temp }}/jeopardy-image-vulnerabilities.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    name: Publish tested image
+    if: github.event_name == 'workflow_dispatch' && github.workflow_ref == 'henrik-palm/jeopardy/.github/workflows/deploy.yml@refs/heads/main'
+    needs: [test, deploy-tests, image]
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/henrik-palm/jeopardy
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: jeopardy-arm64
+          path: ${{ runner.temp }}
+      - name: Publish image
+        id: publish
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          docker load -i "$RUNNER_TEMP/jeopardy.tar.gz"
+          docker tag jeopardy-ci "$IMAGE:$GITHUB_SHA"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+      - name: Record release
+        env:
+          DIGEST: ${{ steps.publish.outputs.digest }}
+        run: |
+          printf 'Commit %s\n\nImage %s@%s\n' "$GITHUB_SHA" "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          count=$(jq '[.results[]?.packages[]?.vulnerabilities[]?.id] | unique | length' "$RUNNER_TEMP/jeopardy-image-vulnerabilities.json")
+          printf '\nOSV advisories: %s. The jeopardy-arm64 artifact contains the report for this image.\n' "$count" >> "$GITHUB_STEP_SUMMARY"

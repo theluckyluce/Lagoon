@@ -1,0 +1,92 @@
+name: Deploy Jeopardy
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of a previously published commit (leave blank to build and deploy the latest main commit)
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: jeopardy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: github.repository == 'henrik-palm/jeopardy' && github.ref == 'refs/heads/main' && inputs.commit == ''
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+
+  deploy:
+    needs: ci
+    if: >-
+      !cancelled() && github.repository == 'henrik-palm/jeopardy' && github.ref == 'refs/heads/main' &&
+      (needs.ci.result == 'success' || (needs.ci.result == 'skipped' && inputs.commit != ''))
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: read
+    env:
+      IMAGE: ghcr.io/henrik-palm/jeopardy
+    steps:
+      - name: Resolve release image
+        id: image
+        env:
+          REQUESTED_COMMIT: ${{ inputs.commit }}
+          BUILT_DIGEST: ${{ needs.ci.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=${REQUESTED_COMMIT:-$GITHUB_SHA}
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Enter a full commit SHA or leave the field blank."
+            exit 1
+          fi
+          digest=$BUILT_DIGEST
+          if [[ -n "$REQUESTED_COMMIT" ]]; then
+            if ! manifest=$(docker buildx imagetools inspect "$IMAGE:$commit" --format '{{json .Manifest}}'); then
+              echo "::error::No previously published image found for $commit."
+              exit 1
+            fi
+            digest=$(jq -er '.digest' <<< "$manifest")
+          fi
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::No valid image digest was resolved for $commit."
+            exit 1
+          fi
+          gh attestation verify "oci://$IMAGE@$digest" --repo "$GITHUB_REPOSITORY" \
+            --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@refs/heads/main" \
+            --source-ref refs/heads/main --source-digest "$commit" --deny-self-hosted-runners
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_CLIENT_ID }}
+          audience: ${{ secrets.TAILSCALE_AUDIENCE }}
+          tags: tag:jeopardy-deploy
+      - name: Deploy on Pi
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          DEPLOY_HOST: ${{ secrets.JEOPARDY_DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.JEOPARDY_SSH_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.JEOPARDY_SSH_KEY }}
+        run: |
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ -n "$KNOWN_HOSTS" && -n "$SSH_KEY" ]]
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf '%s\n' "$DIGEST" | ssh -T -i "$ssh_dir/key" -o BatchMode=yes \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            "jeopardy-deploy@$DEPLOY_HOST" deploy

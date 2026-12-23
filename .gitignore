@@ -1,0 +1,31 @@
+/research/
+/.baseline/
+/app/data/
+/app/backend/data/
+/backups/
+/restored-*/
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+playwright-report/
+
+# Rendered design previews. The mockups use the puffin as a source asset.
+/concepts/**/*.png
+!/concepts/lagoon/puffin.png
+
+# Local data, credentials and generated files
+/data/
+*.pem
+*.key
+*.pfx
+*.p12
+*.tmp
+*.tsbuildinfo
+__pycache__/
+coverage/
+dist/
+build/
+.cache/
