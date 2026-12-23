@@ -1,6 +1,6 @@
 {
   "name": "lagoon-baseline",
   "private": true,
-  "scripts": { "test": "node baseline.cjs", "entries":"node entries.cjs", "recovery":"node recovery.cjs", "buzz":"node buzz.cjs", "studio":"node studio.cjs", "lagoon": "node lagoon.cjs" },
+  "scripts": { "test": "node baseline.cjs", "saved":"node saved.cjs", "entries":"node entries.cjs", "recovery":"node recovery.cjs", "buzz":"node buzz.cjs", "studio":"node studio.cjs", "lagoon": "node lagoon.cjs" },
   "devDependencies": { "playwright": "1.66.1" }
 }

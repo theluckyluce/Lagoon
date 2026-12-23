@@ -1,10 +1,11 @@
 import { useState,useEffect } from 'react'
 import { getStoredPasscode, hostFetch } from '../lib/hostAuth'
-import { builtins,schedule,type Preset,type Reply } from '@shared/lagoon'
+import { builtins,schedule,type Preset,type Reply,type SavedRoom } from '@shared/lagoon'
 import type { BoardSummary,EditableBoard } from '@shared/types'
 import { boardError,roles } from '@shared/author'
 import Editor,{draft,type Draft} from './Editor'
 import Rules from './Rules'
+import SavedGames from './SavedGames'
 
 const presets='/api/lagoon/presets', boards='/api/boards'
 async function api<T>(url:string,method='GET',body?:unknown,version?:string):Promise<T>{
@@ -15,7 +16,7 @@ async function api<T>(url:string,method='GET',body?:unknown,version?:string):Pro
   return res.status===204?undefined as T:res.json()
 }
 export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>void}){
-  const [page,show]=useState<'setup'|'library'|'editor'>('setup')
+  const [page,show]=useState<'setup'|'library'|'editor'|'saved'>('setup')
   const [list,library]=useState<BoardSummary[]>([])
   const [editing,editSource]=useState<EditableBoard>()
   const [board,select]=useState<EditableBoard>()
@@ -26,7 +27,9 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
   const [short,size]=useState(false)
   const [error,warn]=useState('')
   const [busy,working]=useState(false)
-  const [rooms,showRooms]=useState<{code:string;title:string;phase:string}[]>([])
+  const [rooms,showRooms]=useState<SavedRoom[]>([])
+  const resumable=rooms.filter(r=>!r.archived&&r.phase!=='finished')
+  async function refreshRooms(){showRooms(await api('/api/lagoon/rooms'))}
   async function recover(code:string){
     const res=await api<Reply>('/api/lagoon/rooms/'+code+'/recover','POST')
     localStorage.setItem('lagoon:host:'+code,res.key!)
@@ -36,6 +39,7 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
   const modified=Object.keys(rules).some(k=>rules[k as keyof typeof rules]!==preset.rules[k as keyof typeof rules])
   const personal=custom.some(p=>p.id===preset.id)
   const slots=schedule(rules)
+  const seconds=rules.teams?rules.teamSeconds:rules.seconds
   const rounds=slots.filter(s=>s.id!=='final').map(slot=>board?.rounds.find(r=>r.role===slot.id))
   const final=board?.finalJeopardy
   const issue=rules.final&&(!final?.category.trim()||!final.clue.trim()||!final.response.trim())?'Add a final wager clue in the editor or turn off Final wager.':board?(rounds.some(r=>!r)?'Open the editor to add the missing rounds.':boardError({name:board.name,rounds:rounds.map(r=>r!)},true)):''
@@ -49,7 +53,7 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
     await refresh()
     const saved=await api<Preset[]>(presets)
     save(saved)
-    showRooms(await api('/api/lagoon/rooms'))
+    await refreshRooms()
     apply([...builtins,...saved].find(p=>p.id===localStorage.getItem('lagoon:preset'))??builtins[0])
     const id=localStorage.getItem('lagoon:board')
     if(id)select(await api<EditableBoard>(boards+'/'+id))
@@ -86,9 +90,22 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   }
   return <div className="lg-desk lg-studio">
-    <header><b className="lg-brand">Lagoon</b>{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
+    <header><b className="lg-brand">Lagoon</b>{page==='setup'&&<button disabled={busy} onClick={()=>{show('saved');void run(refreshRooms)}}>Saved games</button>}{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
     <main>
-    {page==='editor'?<Editor source={editing} busy={busy} save={saveBoard} close={()=>show('library')}/>:page==='library'?<>
+    {page==='saved'?<SavedGames rooms={rooms} busy={busy} refresh={()=>run(refreshRooms)} open={code=>run(()=>recover(code))}
+      manage={async(room,change)=>{
+        let result:{freed:number;retained:number}|undefined
+        await run(async()=>{
+          result=await api<{freed:number;retained:number}>('/api/lagoon/rooms/'+room.code+'/manage','POST',
+            {...change,revision:room.revision})??{freed:0,retained:0}
+          if(change.action==='delete'){
+            localStorage.removeItem('lagoon:host:'+room.code)
+            if(localStorage.getItem('lagoon:last')===room.code)localStorage.removeItem('lagoon:last')
+          }
+          await refreshRooms()
+        })
+        return result
+      }}/>:page==='editor'?<Editor source={editing} busy={busy} save={saveBoard} close={()=>show('library')}/>:page==='library'?<>
       <h1>Board library</h1>
       <div className="lg-split"><section className="lg-panel">
         <div className="lg-line"><b>Friday Night · Sample</b><button onClick={()=>open()}>Use sample</button></div>
@@ -122,11 +139,17 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
           <h2>{rounds.length} rounds{rules.final?' + final':''} · {rounds.reduce((n,r)=>n+(r?r.categories.reduce((a,c)=>a+c.questions.length,0):board?0:short?1:25),0)+(rules.final?1:0)} clues</h2>
           {slots.map(s=><div className="lg-line" key={s.id}><span>{s.id==='final'?'Final':'Round '+s.number}</span><b>{s.id==='final'?'Final wager':roles[s.id]+(s.id==='custom'?' · '+s.format:'')}</b></div>)}
           {!board&&<label className="lg-line">Sample size<select aria-label="Sample size" value={short?'short':'full'} onChange={e=>size(e.target.value==='short')}><option value="full">25 per round</option><option value="short">1 per round</option></select></label>}
-          <div className="lg-line"><b>{rules.teams?'Two teams':'Individual'}</b><span>{!(rules.teams?rules.teamSeconds:rules.seconds)?'Timer off':rules.autoClose?'Auto-close':'Wait for host'}</span></div>
+          <div className="lg-line"><b>{rules.teams?'Two teams':'Individual'}</b><span>{seconds?seconds+'s to answer':'Answer timer off'}</span></div>
+          <div className="lg-line"><b>Next selector</b><span>{rules.picker}</span></div>
+          <div className="lg-line"><b>Miss</b><span>{rules.penalty==='none'?'No loss':rules.penalty==='half'?'Half loss':'Full loss'} · {rules.retry?'retry':'end clue'}</span></div>
+          <div className="lg-line"><b>Buzzers</b><span>{rules.manualOpen?'Host opens':'With clue'} · {rules.lockout?rules.lockout+' ms lockout':'No lockout'}</span></div>
+          <div className="lg-line"><b>Hidden wagers</b><span>{rules.wager?'Enabled':'Disabled'}</span></div>
+          <div className="lg-line"><b>Timed entries</b><span>{rules.autoClose?'Auto-close':'Wait for host'}</span></div>
+          <p>Guess / written / ranking · {[rules.guessSeconds,rules.writtenSeconds,rules.rankingSeconds].map(s=>s?s+'s':'Off').join(' / ')}</p>
           {issue&&<p>{issue}</p>}
           <button className="lg-primary" disabled={busy||!!issue} onClick={create}>Create room →</button>
-          {rooms.length>0&&<details><summary>Saved rooms ({rooms.length})</summary>
-            {rooms.map(room=><button key={room.code} className="lg-link" onClick={()=>run(()=>recover(room.code))}>{room.title} · {room.code} · {room.phase}</button>)}
+          {resumable.length>0&&<details><summary>Saved rooms ({resumable.length})</summary>
+            {resumable.map(room=><button key={room.code} className="lg-link" onClick={()=>run(()=>recover(room.code))}>{room.title} · {room.code} · {room.phase}</button>)}
           </details>}
           <a className="lg-link" href="/play/join">Join with a room code</a>
           <p className="lg-note">Upload local media for playback. The host chooses who takes a hidden wager. Final wagers use the written answer timer.</p>

@@ -5,7 +5,7 @@ import Playback,{Preview} from './Playback'
 import Studio from './Studio'
 import Effects from './Effects'
 import { Launch, HostEntries, PhoneEntries, DisplayEntries, type Act } from './Entries'
-import type { Reply, View } from '@shared/lagoon'
+import type { Reply, View, Presence } from '@shared/lagoon'
 import './lagoon.css'
 
 const [, , role, code] = location.pathname.split('/')
@@ -114,12 +114,20 @@ function Join(){
       <button className="lg-primary">Continue</button>
     </form></div>
 }
-function Host({v,act}:Props){
+function Host({v,act,presence}:Props & {presence?:Presence}){
+  const offline=v.players.filter(p=>presence&&!presence.online.includes(p.id))
+  const latest=v.history?.[v.history.length-1]
+  const changes=latest?v.history!.filter(h=>h.at===latest.at):[]
   const {phase,active}=v
   const [copied,setCopied]=useState(false)
   return <div className="lg-desk">
     <header><Brand title={phase==='lobby'?undefined:v.title}/><span>Room {v.code}</span><a target="_blank" rel="noreferrer" href={tvUrl(v)}>Open TV ↗</a></header>
     <main><div className="lg-line"><h1>{phase==='lobby'?'Lobby':phase==='finished'?'Final scores':round(v)}</h1><a href="/play/setup">Game setup</a></div>
+    {presence&&phase!=='finished'&&<div className="lg-presence" role="status">
+      <b>{presence.tv?'TV connected':'TV offline'}</b>
+      <span>{v.players.length-offline.length} of {v.players.length} players online</span>
+      {!!offline.length&&<strong>Offline · {offline.map(p=>p.name).join(', ')}</strong>}
+    </div>}
     {phase==='lobby'?<div className="lg-split">
       <div className="lg-panel lg-teal"><Lobby v={v}/></div>
       <div className="lg-panel"><small>Invite players</small><h2>Room {v.code}</h2><p>{joinUrl(v)}</p><p>Or enter the code at {location.origin}/play/join</p>
@@ -127,6 +135,7 @@ function Host({v,act}:Props){
       {['localhost','127.0.0.1'].includes(location.hostname)&&<p>This link works on this computer only. Use separate browser profiles for players.</p>}
       <h3>{v.title}</h3>
       <p>{v.rounds} rounds · {v.settings?.late?'Late joins allowed':'Lobby closes at start'}</p>
+      <p>{v.teams?'Teams':'Individual'} · {v.settings?.picker} chooses · {v.settings?.manualOpen?'Host opens buzzers':'Buzzers open with clue'}</p>
       {v.practice&&<p>Practice is open. A check mark confirms each buzzer.</p>}
       {v.teams&&<>
         {v.players.map(p=><div className="lg-line" key={p.id}><b>{p.name}</b><button onClick={()=>act('assign',p.id)}>Move to {p.team==='Reef'?'Coral':'Reef'}</button><button disabled={p.captain} onClick={()=>act('captain',p.id)}>{p.captain?'Captain':'Make captain'}</button></div>)}
@@ -161,6 +170,9 @@ function Host({v,act}:Props){
         </div>
       </div>}
       {phase!=='standings'&&<Scores v={v}/>}<Adjust v={v} act={act}/>
+      {!!changes.length&&<div className="lg-receipt" role="status"><small>{latest?.action==='undo'?'Ruling undone':latest?.action==='correctScore'?'Score adjusted':'Latest score change'}</small>
+        {changes.map(h=><span key={h.name}>{h.name} {h.delta>0?'+':''}{money(h.delta)} → {money(h.score)}</span>)}
+      </div>}
       {!!v.history?.length&&<details className="lg-adjust"><summary>Score history</summary>
         {[...v.history].reverse().map((h,i)=><div className="lg-line" key={i}><span>{h.name} · {h.clue} {h.action==='undo'?'· Undo':''}</span><b>{h.delta>0?'+':''}{money(h.delta)} → {money(h.score)}</b></div>)}
       </details>}
@@ -219,6 +231,7 @@ function Phone({v,act}:Props){
 }
 export default function Lagoon(){
   const [v,setView]=useState<View>()
+  const [presence,setPresence]=useState<Presence>()
   const [error,setError]=useState('')
   const [connected,setConnected]=useState(false)
   function send(data:object,ok?:(r:Reply)=>void){
@@ -240,7 +253,8 @@ export default function Lagoon(){
       else if(role!=='phone')setError('Open the original room link on the host device.')
     }
     socket.on('connect',connect)
-    socket.on('disconnect',()=>{setView(undefined);setConnected(false)})
+    socket.on('presence',(p:Presence)=>{if(p.code===code)setPresence(p)})
+    socket.on('disconnect',()=>{setPresence(undefined);setView(undefined);setConnected(false)})
     socket.on('connect_error',()=>setConnected(false))
     socket.on('view',(next:View)=>{setView(next);setError('')})
     const wake=()=>{
@@ -259,7 +273,7 @@ export default function Lagoon(){
     id:crypto.randomUUID?.()??'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=> (crypto.getRandomValues(new Uint8Array(1))[0]%16).toString(16))}})
   return <div className="lagoon">
     {role==='join'?<Join/>:!connected?<div className="lg-wait">Connecting…</div>:!code?<Studio send={send}/>:v?.paused?<Paused v={v} act={act}/>:v?
-      role==='host'?<Host v={v} act={act}/>:role==='tv'?<TV v={v} act={act}/>:<Phone v={v} act={act}/>:
+      role==='host'?<Host v={v} act={act} presence={presence}/>:role==='tv'?<TV v={v} act={act}/>:<Phone v={v} act={act}/>:
       role==='phone'&&(!localStorage.getItem(storeKey)||error)?<div className="lg-phone lg-teal"><header><Brand/><small>Room {code}</small></header>
         <form className="lg-center" onSubmit={e=>{e.preventDefault()
           const name=new FormData(e.currentTarget).get('name')

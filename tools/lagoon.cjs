@@ -117,6 +117,7 @@ async function run(browser,regular){
   await click(host,'Correct')
   await see(b,'$300')
   await click(host,'Undo ruling')
+  await see(host,'Ruling undone')
   await see(host,'Alex is answering')
   await see(b,'$0')
   await b.reload()

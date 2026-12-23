@@ -1,3 +1,11 @@
+.lg-saved [role=status]{color:var(--teal);margin:14px 0}
+.lg-save-row h3{margin:0 0 4px;font-size:23px}
+.lg-save-row form{padding:16px;background:#eff2eb;border-radius:12px}
+.lg-save-row input{margin-top:10px}
+.lg-studio .lg-tools .lg-danger{color:#fff;background:#862e29}
+.lg-presence,.lg-receipt{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:14px 0;background:#d6e8df;border-radius:12px;padding:12px 16px;overflow-wrap:anywhere}
+.lg-presence strong{color:#862e29}
+.lg-receipt span{font-weight:650;font-variant-numeric:tabular-nums}
 .lg-studio .lg-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 .lg-studio .lg-tools button{border:1px solid var(--line);border-radius:30px;padding:7px 12px;font-size:14px}
 .lg-studio .lg-panel{padding:22px}

@@ -1,6 +1,6 @@
 # Lagoon implementation plan
 
-Read [the product specification](SPEC.md) and [technical design](ARCHITECTURE.md) together. The [M0 Windows baseline](M0.md) and [M1 playable slice](M1.md) are recorded. [M2 authoring and setup](M2.md) is complete for the local preview.
+Read [the product specification](SPEC.md) and [technical design](ARCHITECTURE.md) together. For current Windows use, see [home hosting](M5.md), [live rules](#m6--complete-live-rules-and-presentation) and [saved games](RECOVERY.md#manage-saved-games). Earlier milestone notes describe the build at that stage.
 
 ## M0 — Establish a reproducible baseline
 
@@ -94,9 +94,28 @@ Choose **Next selector** under **Hosting**. Under **Presentation**, set **Standi
 
 The disposable Windows build passed. All 66 frontend tests and 93 of 94 backend tests passed. The existing Windows symlink fixture in `mcpBoards.test.ts` still failed with EPERM. The baseline, Lagoon, studio, buzzer, entries, loopback recovery and private LAN browser runs passed. Recovery included a restart during standings. Chromium checked the audio gain changes and mute setting. Physical speaker levels were not measured. The Linux deployment unit tests require `fcntl`, which is unavailable on Windows.
 
+## M7 — Manage saved games and improve live hosting
+
+**Complete for Windows home hosting.**
+
+- [x] Give hosts a searchable saved-game list with room names, status, storage use, reopen, archive and restore.
+- [x] Require an offline archived room and a matching code to delete. Check ownership, revisions and other snapshots before removing private media copies. Preserve original uploads, boards and presets.
+- [x] Summarize effective rules before play, show live TV and phone connections, and confirm score changes and undo.
+- [x] Test persistence, access, cleanup and reconnects. Run the Windows regression suite on disposable data.
+
+### Host walkthrough
+
+Review the schedule, selector, penalties, buzzer rules and timers in **Game summary**. The host sees TV and phone connection status while playing. An offline player keeps their score and can return with the same browser identity. The latest score change shows the contestant, signed adjustment and new total. Expand **Score history** to review prior rulings.
+
+Follow [saved-game management](RECOVERY.md#manage-saved-games) for reopening games, archiving, restoring and deleting. Run `npm run saved --prefix tools` after building to exercise these actions with a disposable board and media upload.
+
+### Verification
+
+The disposable Windows production build and all eight browser runs passed, including saved games, six-player LAN play and restart recovery. All 66 frontend tests and 98 of 99 backend tests passed. Windows still denied symlink creation in the existing MCP fixture. Cleanup tests covered shared files, linked directories, malformed saves and invalid paths. Both deployment shell scripts passed syntax checks. Linux deployment tests still require `fcntl`.
+
 ## Future home-server migration
 
-Docker verification is deferred until the move to the home server. Windows game nights can proceed independently.
+Docker is optional. Revisit these checks only at project finalization if a container deployment is chosen. Windows hosting has no Docker dependency.
 
 - [ ] Build the Node 24 Alpine image on the home server and compare its behavior with the Windows baseline.
 - [ ] Run the [Docker volume backup and restore check](RECOVERY.md#docker-verification) with disposable data.

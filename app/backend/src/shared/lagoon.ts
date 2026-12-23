@@ -68,4 +68,9 @@ export type View = {
 export type Action = 'resume'|'progress'|'announce'|'draft'|'submit'|'close'|'flip'|'score'|'expose'|'judgeYes'|'judgeNo'|'correctScore'|'showAnswer'|'replay'|'early'|'position'|'ended'|'assign'|'captain'|'shuffle'|'practice'|'open'|'start' | 'pick' | 'cancel' | 'reveal' | 'buzz' | 'right' |
   'wrong' | 'pass' | 'undo' | 'continue' | 'advance'
 export type Command = { id: string; attempt: number; action: Action; tile?: string; entry?:Entry; amount?:number; playback?:number; position?:Position }
+export type SavedRoom = {
+  code:string; title:string; phase:Phase; at:number; revision:number; archived:boolean
+  connected:number; players:number; bytes:number; mediaBytes:number; missing:number
+}
+export type Presence = {code:string; tv:boolean; online:string[]}
 export type Reply = { error?: string; code?: string; key?: string }

@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { randomInt, randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Server } from 'socket.io'
 import { z } from 'zod'
@@ -11,8 +11,9 @@ import { settings } from './presets.js'
 import { getBoard } from '../storage/boardStorage.js'
 import { requireHostPasscode } from '../middleware/requireHostPasscode.js'
 import { canAccessBoard, getHostUser } from '../middleware/adminAuth.js'
-import { expire, act, createGame, join, project, type Game } from './game.js'
-import type { Reply, Role } from '../shared/lagoon.js'
+import { expire, act, createGame, join, project } from './game.js'
+import {changeRoom,describeRoom,readRoom,removeArchived,roomFile,type Room} from './saved.js'
+import type { Reply, Role, SavedRoom } from '../shared/lagoon.js'
 
 const code = z.string().regex(/^[A-Z2-9]{5}$/)
 const key = z.string().uuid()
@@ -33,7 +34,7 @@ const events = z.discriminatedUnion('type',[
   z.object({type:z.literal('command'),command:commands})
 ])
 type Access = {code:string; role:Role; player?:string}
-type Room = Game & {owner:string}
+
 function identify(g: Room, secret: string): Access {
   const code=g.code
   if (secret===g.hostKey) return {code,role:'host'}
@@ -80,9 +81,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
   async function load(id:string) {
     const current=rooms.get(id)
     if (current) return current
-    const saved=JSON.parse(await readFile(file(id),'utf8'))
-    if (saved.version!==1 || saved.game?.code!==id) throw Error('Invalid room snapshot.')
-    const g:Room=saved.game
+    const {game:g}=await readRoom(folder,id)
     if(!g.paused&&!['finished','lobby'].includes(g.phase)){
       g.paused=true
       g.attempt++
@@ -91,23 +90,22 @@ export function registerLagoon(io: Server, data: string, app:Express) {
       g.locked={}
     }
     rooms.set(id,g)
-    return saved.game as Room
+    return g
   }
   async function snapshot(id:string):Promise<Room>{
-    return rooms.get(id)??JSON.parse(await readFile(file(id),'utf8')).game
+    return rooms.get(id)??(await readRoom(folder,id)).game
   }
   app.get('/api/lagoon/rooms',requireHostPasscode,async(req,res,next)=>{
     try{
       const owner=getHostUser(req.headers,req.header('X-Host-Passcode'))!.id
-      const list=[]
+      const list:SavedRoom[]=[]
       await mkdir(folder,{recursive:true})
       for(const name of await readdir(folder)){
-        if(!/^[A-Z2-9]{5}\.json$/.test(name))continue
+        if(!roomFile.test(name))continue
         const id=name.slice(0,5)
         try{
-          const g=await snapshot(id)
-          if(g.owner===owner&&g.code===id&&g.phase!=='finished')
-            list.push({code:id,title:g.title,phase:g.phase,at:g.savedAt??0})
+          const summary=await describeRoom(folder,id,owner,channel.adapter.rooms.get(id)?.size??0)
+          if(summary)list.push(summary)
         }catch{console.warn('Unreadable room snapshot',id)}
       }
       res.set('Cache-Control','no-store').json(list.sort((a,b)=>b.at-a.at))
@@ -119,9 +117,67 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     try{
       const owner=getHostUser(req.headers,req.header('X-Host-Passcode'))!.id
       const g=await snapshot(id)
-      if(g.owner!==owner||g.code!==id)return res.sendStatus(404)
+      if(g.owner!==owner||g.code!==id||g.archived)return res.sendStatus(404)
       res.set('Cache-Control','no-store').json({key:g.hostKey})
     }catch{res.sendStatus(404)}
+  })
+  app.post('/api/lagoon/rooms/:id/manage',requireHostPasscode,(req,res)=>{
+    const id=req.params.id
+    const input=changeRoom.safeParse(req.body)
+    if(!code.safeParse(id).success||!input.success){
+      res.status(400).json({error:'Check the room code and game name.'})
+      return
+    }
+    const owner=getHostUser(req.headers,req.header('X-Host-Passcode'))!.id
+    const change=input.data
+    // Serialize with the same room's joins, socket commands and timer checkpoints.
+    const task=(pending.get(id)??Promise.resolve()).then(async()=>{
+      const {game:saved}=await readRoom(folder,id)
+      const live=rooms.get(id)
+      if(live&&(live.hostKey!==saved.hostKey||live.revision!==saved.revision||live.owner!==saved.owner)){
+        res.status(409).json({error:'Saved data changed outside this server. Restart before managing games.'});return
+      }
+      if(saved.owner!==owner){res.sendStatus(404);return}
+      if(saved.revision!==change.revision){
+        res.status(409).json({error:'The game changed. Refresh the list and try again.'});return
+      }
+      if(channel.adapter.rooms.get(id)?.size){
+        res.status(409).json({error:'Close all room tabs and refresh before managing this game.'});return
+      }
+      if((change.action==='restore'&&!saved.archived)||(change.action==='archive'&&saved.archived)){
+        res.status(409).json({error:'Refresh to see the current archive status.'});return
+      }
+      if(change.action==='delete'){
+        if(!saved.archived||change.confirm!==id){
+          res.status(409).json({error:'Archive the game and confirm its room code.'});return
+        }
+        const result=await removeArchived(folder,saved)
+        rooms.delete(id)
+        clearTimeout(alarms.get(id))
+        alarms.delete(id)
+        res.json(result)
+        return
+      }
+      const g=structuredClone(await load(id))
+      if(change.action==='rename')g.title=change.title
+      else {
+        g.archived=change.action==='archive'
+        if(g.archived&&!g.paused&&!['finished','lobby'].includes(g.phase)){
+          g.paused=true
+          g.attempt++
+          if(g.deadline!==undefined)g.frozen=Math.max(0,g.deadline-Date.now())
+          delete g.deadline
+          g.locked={}
+        }
+      }
+      g.revision++
+      await commit(g)
+      res.sendStatus(204)
+    }).catch((e:NodeJS.ErrnoException)=>{
+      if(e.code==='ENOENT')res.sendStatus(404)
+      else res.status(409).json({error:'Could not verify or update saved files. Check the game data before retrying.'})
+    }).finally(()=>{if(pending.get(id)===task)pending.delete(id)})
+    pending.set(id,task)
   })
   // Random per-room filenames are read capabilities. Restrict each to the current clue.
   const clips=path.join(folder,'clips')
@@ -129,7 +185,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     const {room,name}=req.params
     const local=uploadedMediaPath(clips,name)
     const game=rooms.get(room)
-    if(!game||!local)return res.sendStatus(404)
+    if(!game||game.archived||!local)return res.sendStatus(404)
     const view=project(game,'host')
     const url='/api/lagoon/media/'+room+'/'+name
     if(![view.media,view.voice,view.solution].some(m=>m?.url===url))return res.sendStatus(404)
@@ -172,7 +228,20 @@ export function registerLagoon(io: Server, data: string, app:Express) {
       if (peer && access?.code===g.code) peer.emit('view',project(g,access.role,access.player))
     }
   }
+  function presence(code:string){
+    const peers=Array.from(channel.adapter.rooms.get(code)??[],id=>channel.sockets.get(id))
+    const online=new Set<string>()
+    let tv=false
+    for(const peer of peers){
+      const access:Access|undefined=peer?.data.access
+      if(access?.role==='tv')tv=true
+      if(access?.player)online.add(access.player)
+    }
+    for(const peer of peers)if(peer?.data.access?.role==='host')
+      peer.emit('presence',{code,tv,online:[...online]})
+  }
   channel.on('connection', socket=>{
+    socket.on('disconnect',()=>{if(socket.data.access)presence(socket.data.access.code)})
     let busy=0
     socket.on('request',(raw:unknown, reply:(response:Reply)=>void)=>{
       if(typeof reply!=='function') return
@@ -225,6 +294,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
           return reply({code:id,key:g.hostKey})
         }
         let current=await load(id)
+        if(current.archived)return reply({error:'This game is archived.'})
         if(current.phase==='collect'&&current.rules.autoClose&&current.deadline&&received>=current.deadline){
           const closed=structuredClone(current)
           if(expire(closed,received)){
@@ -255,12 +325,13 @@ export function registerLagoon(io: Server, data: string, app:Express) {
           g.revision++
           await commit(g)
         }
-        if(access) await socket.leave(access.code)
+        if(access){await socket.leave(access.code);presence(access.code)}
         socket.data.access=next
         await socket.join(id)
         reply({key:secret})
         if(msg.type==='join') broadcast(g)
         else socket.emit('view',project(g,next.role,next.player))
+        presence(id)
       }).catch((e:NodeJS.ErrnoException)=>{
         if(e.code && e.code!=='ENOENT') console.error('Lagoon storage error',e.code)
         reply({error:e.code==='ENOENT'?'Room not found.':e.code?'Storage unavailable. Retry the action.':e.message})
