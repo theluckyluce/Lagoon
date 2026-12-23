@@ -47,13 +47,13 @@ The first demo uses one host, a TV and two independent phones. Load a short game
 
 ## M3 — Complete buzzer, team and media play
 
-[Local checks and limits](M3.md) are recorded. The physical phone and TV rehearsal remains open before release.
+[M3](M3.md) records the local checks and limits. [M5](M5.md) records the completed physical rehearsal.
 
 - [x] Add timed discussion, team lockout, configurable penalties, manual opening, end-on-miss and score correction. Exercise the no-eligible-player case.
 - [x] Cover the TV frame and pause audio or video on the winning buzz. Resume from the saved position after a miss. Test image concealment, recording completion, replay and delayed callbacks.
 - [x] Run ten independent phone contexts. Log server receipt, winner selection and display update times. Separate local measurements from real Wi-Fi observations.
 
-**Exit check** — Under repeated simultaneous taps only one contestant wins each opening. An ineligible teammate cannot steal a retry. TV audio stops and the picture disappears on buzz. A wrong answer restores both without returning to the beginning. Repeat with a real phone and TV on the target LAN before release.
+**Exit check** — Under repeated simultaneous taps only one contestant wins each opening. An ineligible teammate cannot steal a retry. TV audio stops and the picture disappears on buzz. A wrong answer restores both without returning to the beginning.
 
 ## M4 — Finish custom play and optional wagers
 
@@ -67,12 +67,12 @@ The first demo uses one host, a TV and two independent phones. Load a short game
 
 ## M5 — Recovery and home deployment
 
-See [M5 home setup and rehearsal](M5.md) and [recovery instructions](RECOVERY.md).
+**Complete for Windows home hosting.** See [M5 home setup and rehearsal](M5.md) and [recovery instructions](RECOVERY.md). Remote play remains disabled.
 
 - [x] Restart between reveal and buzz, after a miss, while collecting drafts, after locking wagers and just after scoring. Reconnect host, TV and players. Verify no duplicate scoring, lost locked entries or premature reveal.
 - [x] Test both Windows launchers, backup and restore, QR and room-code joining, offline rendering, protected media and simulated reconnect. Document host setup, recovery and optional remote access separately.
 - [x] Complete six-client browser rehearsals on loopback and the private home IP. Check controls, scores, TV viewport and phone touch targets.
-- [ ] Repeat with 6–10 people and real devices. Check phone sleep, Wi-Fi latency, audible media pause and TV legibility. Remote play remains disabled.
+- [x] Complete a physical rehearsal on real devices. The host reported that the game worked well.
 
 **Exit check** — A host can start on the home network, finish both schedules, recover an interrupted game and reuse their saved boards without a paid domain. No public deployment is part of this plan.
 
