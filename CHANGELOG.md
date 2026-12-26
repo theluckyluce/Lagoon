@@ -6,7 +6,7 @@
 - Preserved the most recent playback checkpoint if the exact TV pause report is lost.
 - Added a previous room snapshot, host recovery for damaged data, a visible pause on failed saves and cleanup of newly pinned copies after failed creation.
 - Added a Windows installer, launcher build checks, improved TV text layout and a ten-player regression rehearsal.
-- Isolated the platform-dependent file symlink test. Final physical sign-off is pending.
+- Isolated the platform-dependent file symlink test. The host completed the final physical rehearsal and reported no issues.
 
 ## M7 · Saved games
 
