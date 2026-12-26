@@ -1,7 +1,8 @@
 {
-  "name": "jeopardy-board-frontend",
-  "version": "1.0.2",
-  "description": "Jeopardy board web interface for host and contestants",
+  "name": "lagoon-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lagoon quiz web interface for host and contestants",
   "type": "module",
   "scripts": {
     "test": "tsx --test test/*.test.tsx",
@@ -10,7 +11,7 @@
     "preview": "vite preview"
   },
   "keywords": [
-    "jeopardy",
+    "lagoon",
     "game",
     "react"
   ],

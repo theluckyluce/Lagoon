@@ -1,5 +1,7 @@
 # Lagoon implementation plan
 
+**Lagoon 1.0.0 · Windows release complete.** M0 through M9 are complete. See [installation](INSTALL.md) and the [host guide](HOST_GUIDE.md) to start playing.
+
 Read [the product specification](SPEC.md) and [technical design](ARCHITECTURE.md) together. For current Windows use, see [home hosting](M5.md), [live rules](#m6--complete-live-rules-and-presentation) and [saved games](RECOVERY.md#manage-saved-games). Earlier milestone notes describe the build at that stage.
 
 ## M0 — Establish a reproducible baseline
@@ -130,9 +132,29 @@ A fresh installation using the application lockfiles passed. The launcher detect
 
 All nine browser runs passed with disposable data. The new walkthrough used ten Chromium phone contexts, two buzzer rounds, a simultaneous written round, long content, reconnects and a final score check. The saved-game run blocked a backup write, verified the primary remained intact, resumed after retry, and recovered a truncated save from the previous copy. Backup and restore verified seven files. A separate 12 MB shared-media test preserved the clip through repeated archive cycles and removed it only after deleting the last referencing room.
 
+## M9 — Lagoon 1.0.0 Windows release
+
+**Complete.** The release preserves the gameplay and save format from the M8 physical sign-off. The release tag is `v1.0.0`.
+
+- [x] Freeze gameplay and document the confirmed custom scoring defaults in [SPEC.md](SPEC.md#custom-mechanics).
+- [x] Set Lagoon package names and versions, preserve dependency versions and update the browser and console branding.
+- [x] Retain the upstream MIT notice and separate audio credits. The project owner confirmed the rights for the bundled recording.
+- [x] Update the release notes, installation instructions and technical references.
+- [x] Install from a clean archive of tracked files and run the Windows regression suite on disposable data.
+- [x] Check backup and restore, private LAN play, restart recovery and build consistency.
+- [x] Package the Windows source ZIP and SHA-256 checksum. Exclude credentials, live data, backups, research, installed dependencies and generated output.
+
+### Release verification
+
+The clean Windows install used Node.js 26.15.0 and npm 11.21.3. All 59 application output files matched the workspace build byte for byte. All 66 frontend tests and 106 backend tests passed. Windows denied file symlink creation, so the linked-media fixture was skipped. No Windows test failed.
+
+All nine Chromium runs passed, covering the upstream baseline, Lagoon, studio, buzzers, entries, saved games, ten players, loopback recovery and private LAN play. Backup and restore each verified seven files. The recovery walkthrough resumed media, timers, a miss, scoring, standings, drafts, locked entries and wagers. The release uses the M8 physical sign-off.
+
+The optional deployment shell scripts passed syntax checks. Linux deployment tests require `fcntl`, unavailable on Windows. Docker was deferred.
+
 ## Future home-server migration
 
-Docker is optional. Revisit these checks only at project finalization if a container deployment is chosen. Windows hosting has no Docker dependency.
+Docker is optional. Revisit these checks only if a container deployment is chosen. Windows hosting has no Docker dependency.
 
 - [ ] Build the Node 24 Alpine image on the home server and compare its behavior with the Windows baseline.
 - [ ] Run the [Docker volume backup and restore check](RECOVERY.md#docker-verification) with disposable data.

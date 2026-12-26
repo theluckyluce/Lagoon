@@ -1,8 +1,8 @@
-# Lagoon game night — product specification
+# Lagoon game night — v1.0.0 product specification
 
-This is the implementation brief for a self-hosted browser quiz for 6–10 guests. Lagoon is the design direction. Friday Night is sample content. Keep the scope to the game described here.
+Lagoon is a self-hosted browser quiz for 6–10 guests on a trusted home network. Version 1.0.0 supports a Windows host PC, a TV and players’ phones. Friday Night is sample content.
 
-See the [technical architecture](ARCHITECTURE.md) for design decisions and the [implementation plan](PLAN.md) for milestone checks. These describe planned work. The interactive studies remain separate from the application.
+See the [technical architecture](ARCHITECTURE.md) for design decisions and the [implementation plan](PLAN.md) for milestone checks and release verification. The interactive studies remain separate from the application.
 
 ## Session setup
 
@@ -35,7 +35,7 @@ Presets include the board count and custom format. Provide Classic, Casual and C
 | Everyone Answers | Text input | Review submissions privately against accepted responses before revealing |
 | Rankings | Reorder the items and submit | Show the instruction on TV. Store the correct order privately and send players shuffled items |
 
-Proposed scoring defaults for implementation are full points to all tied closest guesses, each accepted written answer and each exactly correct ranking. A missing submission earns nothing. Keep these assumptions distinct from confirmed gameplay choices.
+The v1.0 scoring defaults award full points to all tied closest guesses, each accepted written answer and each exactly correct ranking. The host can change suggested rulings before scoring. A missing submission earns zero on ordinary custom clues. A missing final response loses the locked stake.
 
 ## Timing and rules
 
@@ -51,7 +51,7 @@ Proposed scoring defaults for implementation are full points to all tied closest
 
 Use the [interactive study](concepts/host/game-night.html) for the schedule, host-only type disclosure and timer interactions. Use the [Lagoon gallery](concepts/lagoon/index.html) for lobby, board, phone, standings and results. Use Layout A throughout setup, live hosting and editing. Keep the deep teal background, cream typography, simple rounded tiles and restrained presentation. The host needs private scoring controls and media editing even where the study uses placeholders.
 
-Start from Henrik Palm’s [evaluated source](research/henrik/README.md) at revision 4acd19c. Preserve upstream license notices. Keep the two research checkouts intact. Reuse the existing React, TypeScript, Node and Socket.IO foundations. Make the server authoritative for phase, timers, eligibility, scoring and submissions. Restrict answers, unseen question types, private wagers and administrative actions to authorized roles. Support offline LAN play with QR and room-code joining. Remote hosting is optional and must not require a paid domain for local play.
+Lagoon builds on Henrik Palm’s [evaluated source](M0.md) at revision 4acd19c and retains its [MIT notice](app/LICENSE). It uses React, TypeScript, Node and Socket.IO. The server controls phase, timers, eligibility, scoring and submissions. Only authorized roles can access answers, unseen question types, private wagers and administrative actions. Local play supports offline LAN use with uploaded media, QR codes and room codes. It requires no domain. Remote hosting is outside the v1.0 Windows release.
 
 ## Acceptance walkthrough
 

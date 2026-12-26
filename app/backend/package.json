@@ -1,7 +1,8 @@
 {
-  "name": "jeopardy-board-backend",
-  "version": "1.0.2",
-  "description": "Jeopardy board server with real-time buzzer system",
+  "name": "lagoon-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lagoon quiz server with real-time buzzer system",
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
@@ -12,7 +13,7 @@
     "mcp": "node dist/mcp/index.js"
   },
   "keywords": [
-    "jeopardy",
+    "lagoon",
     "game",
     "buzzer",
     "realtime"

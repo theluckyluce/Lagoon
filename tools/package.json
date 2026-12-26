@@ -1,5 +1,6 @@
 {
-  "name": "lagoon-baseline",
+  "name": "lagoon-tools",
+  "version": "1.0.0",
   "private": true,
   "scripts": { "test": "node baseline.cjs", "release":"node release.cjs", "saved":"node saved.cjs", "entries":"node entries.cjs", "recovery":"node recovery.cjs", "buzz":"node buzz.cjs", "studio":"node studio.cjs", "lagoon": "node lagoon.cjs" },
   "devDependencies": { "playwright": "1.66.1" }

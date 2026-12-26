@@ -3,6 +3,7 @@
 /app/data/
 /app/backend/data/
 /backups/
+/releases/
 /restored-*/
 node_modules/
 .env

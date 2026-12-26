@@ -1,5 +1,13 @@
 # Lagoon changelog
 
+## 1.0.0 · Windows home release
+
+The first Lagoon release supports a host, a TV and up to ten phones on a trusted local network. The host can create boards, upload media, save rule presets and run an individual or team game. Both game lengths support custom boards or ordered sequences, four clue types and independent hidden and final wagers.
+
+The host can undo rulings, correct scores, reconnect players and restore interrupted sessions. Saved games include private media copies. See [installation and updates](INSTALL.md), [hosting](HOST_GUIDE.md) and [backup and recovery](RECOVERY.md).
+
+M9 establishes Lagoon’s own version numbering, browser icon and startup branding. The inherited package version was 1.0.2. The release preserves the existing save format, dependency versions and M8 gameplay. Docker remains optional. Earlier entries record development milestones.
+
 ## M8 · Release preparation
 
 - Closed new registration at the last custom clue and explained when late arrivals can participate.

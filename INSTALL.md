@@ -2,7 +2,15 @@
 
 ## First installation
 
-Use a writable folder and Node.js 24 or newer with npm. M8 was rehearsed on Windows with Node.js 26.15.0 and npm 11.21.3. From PowerShell in the folder containing this guide, run
+Use a writable folder and Node.js 24 or newer with npm. Lagoon 1.0.0 was tested on Windows with Node.js 26.15.0 and npm 11.21.3. The Windows ZIP includes the application source, dependency lockfiles, launchers, guides and tests. Install dependencies once per installation.
+
+If you received the ZIP and its checksum together, compare the following result with the first field in `Lagoon-1.0.0-Windows.zip.sha256`. If they differ, obtain a fresh copy.
+
+```powershell
+Get-FileHash .\Lagoon-1.0.0-Windows.zip -Algorithm SHA256
+```
+
+Extract the entire ZIP. From PowerShell in the folder containing this guide, run
 
 ```powershell
 node --version

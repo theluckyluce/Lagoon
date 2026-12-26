@@ -62,7 +62,7 @@ const io = new Server(httpServer, {
 
 app.use(httpMcpRouter(() => {
   const address = httpServer.address();
-  if (!address || typeof address === 'string') throw new Error('Jeopardy is not listening on a TCP port.');
+  if (!address || typeof address === 'string') throw new Error('Lagoon is not listening on a TCP port.');
   return `http://127.0.0.1:${address.port}`;
 }));
 if(localOnly&&process.argv.includes('--loopback')){
@@ -132,7 +132,7 @@ if (existsSync(publicPath)) {
 }
 
 httpServer.listen(PORT, listenAddress, () => {
-  console.log(`\n>> Jeopardy server running`);
+  console.log(`\n>> Lagoon server running`);
   if(home){
     console.log('   Host    http://'+listenAddress+':'+PORT+'/play/setup')
     console.log('   Guests  http://'+listenAddress+':'+PORT+'/play/join')
