@@ -1,5 +1,6 @@
 import express from 'express';
 import { createServer } from 'http';
+import { once } from 'node:events';
 import { Server } from 'socket.io';
 import cors from 'cors';
 import path from 'path';
@@ -30,6 +31,11 @@ if (home && (!listenAddress || !/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.
 const DATA_DIR = process.env.DATA_DIR ?? './data';
 
 const app = express();
+let stopping = false;
+app.use((_req, res, next) => {
+  if (stopping) { res.sendStatus(503); return; }
+  next();
+});
 app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.set({
@@ -107,7 +113,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, next: express
 
 applySocketLimits(io);
 registerSocketHandlers(io);
-registerLagoon(io, DATA_DIR, app);
+const drainRooms = registerLagoon(io, DATA_DIR, app);
 
 // Serve built React frontend in production (after `npm run build`)
 const publicPath = path.resolve(__dirname, '../public');
@@ -129,6 +135,16 @@ if (existsSync(publicPath)) {
     }
     res.sendFile(path.join(publicPath, 'index.html'));
   });
+}
+
+export const ready = once(httpServer, 'listening');
+export async function shutdown() {
+  stopping = true;
+  const rooms = drainRooms();
+  // Socket.IO closes the HTTP listener and waits for active requests.
+  const closed = new Promise<void>(resolve => io.close(() => resolve()));
+  const results = await Promise.allSettled([rooms, closed]);
+  for (const result of results) if (result.status === 'rejected') throw result.reason;
 }
 
 httpServer.listen(PORT, listenAddress, () => {

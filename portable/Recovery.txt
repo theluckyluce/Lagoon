@@ -1,0 +1,28 @@
+LAGOON PORTABLE  /  WINDOWS RECOVERY
+
+Stop Lagoon before copying, backing up or restoring Data. Close other copies
+of the app. A backup contains private answers and access keys. Keep it private.
+Keep the original ZIP as a fresh starting point.
+
+To restore safely, extract the ZIP to a NEW folder. Open PowerShell in that
+fresh Lagoon Portable folder. Replace the example path below with the path
+to your backup folder (the one containing files.json and data). Use the
+private subfolder if restoring a verified Windows v1.0 backup.
+
+  .\System\node.exe .\System\archive.cjs restore "E:\Backups\Lagoon-EXAMPLE" ".\Restored"
+
+The destination must not exist. Wait for "restore verified". If it fails,
+keep the source and try a fresh destination. Never merge saved folders.
+After successful verification run these two commands in the new copy.
+If either command fails, stop and check the folder names.
+
+  Rename-Item -LiteralPath .\Data -NewName Original-Data -ErrorAction Stop
+  Rename-Item -LiteralPath .\Restored -NewName Data -ErrorAction Stop
+
+Start Practice.bat and check Saved games, boards, presets and uploaded media.
+The host can reopen an interrupted room and resume it. Returning players need
+the original browser identity and network address. When changing networks,
+prefer a new room. Stop practice before hosting.
+
+If a drive is lost, anyone who can read it may see its data. A backup on the
+same drive does not cover drive failure. Keep another copy in a safe location.

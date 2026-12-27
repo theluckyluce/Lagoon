@@ -1,5 +1,9 @@
 # Lagoon changelog
 
+## M10 · Lagoon Portable for Windows x64
+
+The separate portable package runs from a writable folder with a bundled runtime. It includes practice and LAN launchers, offline instructions, verified backups and a shutdown command that waits for pending saves. The original v1.0.0 distribution remains available. See [portable setup and testing](PORTABLE.md).
+
 ## 1.0.0 · Windows home release
 
 The first Lagoon release supports a host, a TV and up to ten phones on a trusted local network. The host can create boards, upload media, save rule presets and run an individual or team game. Both game lengths support custom boards or ordered sequences, four clue types and independent hidden and final wagers.

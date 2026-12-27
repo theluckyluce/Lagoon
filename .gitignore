@@ -4,6 +4,7 @@
 /app/backend/data/
 /backups/
 /releases/
+/portable-dist/
 /restored-*/
 node_modules/
 .env

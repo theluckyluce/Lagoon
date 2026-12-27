@@ -51,13 +51,14 @@ export function registerLagoon(io: Server, data: string, app:Express) {
   const storageErrors=new Set<string>()
   const rooms=new Map<string,Room>()
   const pending=new Map<string,Promise<void>>()
+  let stopping=false
 
   const alarms=new Map<string,NodeJS.Timeout>()
   function scheduleClose(g:Room){
     const id=g.code
     clearTimeout(alarms.get(id))
     alarms.delete(id)
-    if(g.paused||!g.rules.autoClose||!g.deadline||g.phase!=='collect')return
+    if(stopping||g.paused||!g.rules.autoClose||!g.deadline||g.phase!=='collect')return
     const handle=setTimeout(()=>{
       if(alarms.get(id)!==handle)return
       alarms.delete(id)
@@ -236,7 +237,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     scheduleClose(g)
   }
   // Keep the remaining clock close to the last durable state without advancing play.
-  setInterval(()=>{
+  const checkpoints=setInterval(()=>{
     for(const [id,g] of rooms){
       if(g.paused||!g.deadline||g.deadline<=(g.savedAt??0)||pending.has(id)||Date.now()-(g.savedAt??0)<900)continue
       const task=commit(structuredClone(g)).catch(()=>console.warn('Clock checkpoint failed',id))
@@ -273,6 +274,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
     let busy=0
     socket.on('request',(raw:unknown, reply:(response:Reply)=>void)=>{
       if(typeof reply!=='function') return
+      if(stopping)return reply({error:'Server stopping.'})
       const received=Date.now()
       const parsed=events.safeParse(raw)
       if(!parsed.success || (busy>0&&!(busy<4&&parsed.data.type==='command'&&['submit','draft','ended','position','progress'].includes(parsed.data.command.action)))) return reply({error:'Invalid request or action in progress.'})
@@ -376,4 +378,13 @@ export function registerLagoon(io: Server, data: string, app:Express) {
       pending.set(id,task)
     })
   })
+  return async function drainRooms(){
+    stopping=true
+    clearInterval(checkpoints)
+    for(const timer of alarms.values())clearTimeout(timer)
+    alarms.clear()
+    // Each queue tail includes every earlier write to that room.
+    while(pending.size)await Promise.allSettled([...pending.values()])
+    if(storageErrors.size)throw Error('Storage error. Check the drive and last saved state before playing again.')
+  }
 }

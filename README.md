@@ -4,6 +4,8 @@ Host a browser quiz on a Windows PC for up to ten players. Use the TV for questi
 
 ## Start here
 
+For play away from home, see [Lagoon Portable for Windows x64](PORTABLE.md). The portable ZIP includes its own runtime, launchers and offline guide. The installation steps below apply to the original Windows edition.
+
 Extract the entire Windows ZIP to a writable folder before running the installer. If you already host Lagoon, [back up your games](RECOVERY.md#back-up-the-entire-windows-installations-game-data) and follow the [update instructions](INSTALL.md#update-an-existing-installation).
 
 1. Install Node.js 24 or newer with npm. Run [Install-Lagoon.bat](Install-Lagoon.bat) once with internet access.

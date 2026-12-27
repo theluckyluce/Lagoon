@@ -2,6 +2,8 @@
 
 **Lagoon 1.0.0 · Windows release complete.** M0 through M9 are complete. See [installation](INSTALL.md) and the [host guide](HOST_GUIDE.md) to start playing.
 
+**M10 · [Lagoon Portable](PORTABLE.md)** is built and verified on Windows x64. Physical USB testing is pending.
+
 Read [the product specification](SPEC.md) and [technical design](ARCHITECTURE.md) together. For current Windows use, see [home hosting](M5.md), [live rules](#m6--complete-live-rules-and-presentation) and [saved games](RECOVERY.md#manage-saved-games). Earlier milestone notes describe the build at that stage.
 
 ## M0 — Establish a reproducible baseline
@@ -151,6 +153,24 @@ The clean Windows install used Node.js 26.15.0 and npm 11.21.3. All 59 applicati
 All nine Chromium runs passed, covering the upstream baseline, Lagoon, studio, buzzers, entries, saved games, ten players, loopback recovery and private LAN play. Backup and restore each verified seven files. The recovery walkthrough resumed media, timers, a miss, scoring, standings, drafts, locked entries and wagers. The release uses the M8 physical sign-off.
 
 The optional deployment shell scripts passed syntax checks. Linux deployment tests require `fcntl`, unavailable on Windows. Docker was deferred.
+
+## M10 — Lagoon Portable
+
+The portable ZIP is a separate distribution of the 1.0.0 game. The original release, tag and private backup stay separate.
+
+- [x] Package a signed Windows x64 Node runtime, production dependencies, compiled application, licenses and offline instructions. Start with empty Data and Backups folders.
+- [x] Provide standalone LAN and practice launchers, private adapter selection, host passcode, browser launch and connection checks.
+- [x] Resolve files relative to the extracted folder. Keep saves, boards, presets and media on the portable drive.
+- [x] Wait for pending saves when stopping. Support verified backups on shutdown and through a standalone launcher. Prevent overlapping portable sessions and backups.
+- [x] Exercise the extracted ZIP with a restricted PATH, spaces, a second drive letter, backup and restore, and a private LAN. Run the full Windows regression suite on disposable data.
+- [x] Produce the ZIP and SHA-256 checksum under `portable-dist/`. Verify the original release, backup and live data against their pre-M10 hashes.
+- [ ] Complete the [physical USB rehearsal](PORTABLE.md#physical-usb-rehearsal) on another Windows x64 PC.
+
+### M10 verification
+
+The Windows production build passed with Node.js 26.15.0. All 66 frontend and 107 backend tests passed, including the symlink fixture. All nine existing browser runs passed, including the ten-player walkthrough and private LAN recovery. Loopback recovery verified seven backup files. Both optional shell scripts passed syntax checks. The Linux Python suite could not import `fcntl` on Windows. Docker remains deferred.
+
+The [portable test](tools/test-portable.cjs) passed on the extracted ZIP with no system Node or npm on the launchers’ PATH. It covered a queued stop during startup, offline host assets, an uploaded image, judging, a verified backup with clients connected, standalone backup, restore and overwrite refusal. A temporary Windows drive mapping tested a new drive letter, host authentication, guest joining address and access to the same data. The test suppresses automatic browser launch and uses Chromium directly.
 
 ## Future home-server migration
 
