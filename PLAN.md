@@ -2,7 +2,7 @@
 
 **Lagoon 1.0.0 · Windows release complete.** M0 through M9 are complete. See [installation](INSTALL.md) and the [host guide](HOST_GUIDE.md) to start playing.
 
-**M10 · [Lagoon Portable](PORTABLE.md)** is built and verified on Windows x64. Physical USB testing is pending.
+**M10 · [Lagoon Portable](PORTABLE.md) is complete.** Windows x64 automation and physical USB testing passed.
 
 Read [the product specification](SPEC.md) and [technical design](ARCHITECTURE.md) together. For current Windows use, see [home hosting](M5.md), [live rules](#m6--complete-live-rules-and-presentation) and [saved games](RECOVERY.md#manage-saved-games). Earlier milestone notes describe the build at that stage.
 
@@ -164,7 +164,7 @@ The portable ZIP is a separate distribution of the 1.0.0 game. The original rele
 - [x] Wait for pending saves when stopping. Support verified backups on shutdown and through a standalone launcher. Prevent overlapping portable sessions and backups.
 - [x] Exercise the extracted ZIP with a restricted PATH, spaces, a second drive letter, backup and restore, and a private LAN. Run the full Windows regression suite on disposable data.
 - [x] Produce the ZIP and SHA-256 checksum under `portable-dist/`. Verify the original release, backup and live data against their pre-M10 hashes.
-- [ ] Complete the [physical USB rehearsal](PORTABLE.md#physical-usb-rehearsal) on another Windows x64 PC.
+- [x] Complete the [physical USB rehearsal](PORTABLE.md#physical-usb-rehearsal). The host reported that everything worked well.
 
 ### M10 verification
 
