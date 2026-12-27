@@ -1,18 +1,27 @@
-# Lagoon 1.0.0
+# Lagoon
 
-Host a browser quiz on a Windows PC for up to ten players. Use the TV for questions and scores, phones for buzzing and private entries, and a separate host screen for judging.
+Host a quiz night for up to ten players on a trusted local network. Run Lagoon on a Windows PC, show the questions on a TV and let guests scan a QR code to play in their phone browsers. The host sees answers and judging controls privately.
 
-## Start here
+## Choose an edition
 
-For play away from home, see [Lagoon Portable for Windows x64](PORTABLE.md). The portable ZIP includes its own runtime, launchers and offline guide. The installation steps below apply to the original Windows edition.
+Download the ZIP for your edition and extract the entire folder. Each ZIP has a matching SHA-256 checksum under [Releases](https://github.com/theluckyluce/Lagoon/releases). The portable ZIP includes its own runtime. GitHub’s automatic source archives require a build.
 
-Extract the entire Windows ZIP to a writable folder before running the installer. If you already host Lagoon, [back up your games](RECOVERY.md#back-up-the-entire-windows-installations-game-data) and follow the [update instructions](INSTALL.md#update-an-existing-installation).
+| Edition | Best for | First launch |
+|---|---|---|
+| [Portable for Windows x64](https://github.com/theluckyluce/Lagoon/releases/download/portable-v1.0.0/Lagoon-Portable-1.0.0-win-x64.zip) | Playing from a writable USB drive or folder | Run **Start Lagoon.bat** for network play or **Start Practice.bat** on one PC. No installation needed. See the [portable guide](PORTABLE.md). |
+| [Windows home edition](https://github.com/theluckyluce/Lagoon/releases/download/v1.0.0/Lagoon-1.0.0-Windows.zip) | A regular host PC | Install Node.js 24+ with npm. Run **Install-Lagoon.bat** once with internet access, then **Start-Lagoon-Home.bat** or **Start-Lagoon.bat** for practice. |
 
-1. Install Node.js 24 or newer with npm. Run [Install-Lagoon.bat](Install-Lagoon.bat) once with internet access.
-2. Run [Start-Lagoon.bat](Start-Lagoon.bat) for a local practice game or [Start-Lagoon-Home.bat](Start-Lagoon-Home.bat) on trusted private Wi-Fi.
-3. Open the host link, select **Friday Night** or your own board, choose a preset and create a room. Open the TV tab and let players scan the QR code.
+If you already host Lagoon, [back up your games](RECOVERY.md#back-up-the-entire-windows-installations-game-data) before [updating](INSTALL.md#update-an-existing-installation).
 
-Once installed, local play uses the host PC and uploaded media. Internet access is unnecessary during play. Docker is optional for future deployments.
+## Play a game
+
+1. Connect the host and phones to the same private network. Open the printed host page and enter the passcode for network play.
+2. Select **Friday Night** or build your own board with text, images, audio and video. Choose a preset and create a room.
+3. Select **Open TV** and move that tab to the display. Let players scan the QR code, join individually or in teams and try the practice buzzer.
+
+Play one or two regular boards followed by a custom board or sequence. Mix buzzer clues, closest guesses, written answers and rankings. Optional wagers, timers, score corrections and saved rooms let the host manage the pace and resume interrupted games.
+
+Both editions work offline with uploaded media. They use separate data folders. Docker and public hosting are outside the verified Windows setup.
 
 | Task | Guide |
 |---|---|
