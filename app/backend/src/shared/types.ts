@@ -24,7 +24,11 @@ export interface Question {
   isDailyDouble?: boolean;
 }
 
+export type LibraryCategory = Category & { revision: string }
+
 export interface Category {
+  libraryId?: string;
+  libraryRevision?: string;
   id: string;
   name: string;
   questions: Question[];

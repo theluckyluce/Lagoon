@@ -14,6 +14,7 @@ type Turn = {
   last?: string; players: Player[]; played: string[]
 }
 export type Game = Turn & {
+  theme?:View['theme']
   paused?:boolean; frozen?:number; savedAt?:number; history?:HistoryItem[]
   changes?:{at:number;player:string;delta:number}[]
   title?:string; practiced?:string[]; finalClue?:Board['finalJeopardy']
@@ -144,7 +145,7 @@ export function project(g: Game, role: Role, player?: string, now=Date.now()): V
     reaction:g.rules.reactions&&g.winner?g.reaction:undefined,
     title:g.title,teams:g.rules.teams,scoreboard:g.rules.scoreboard,
     practice:g.phase==='lobby'&&g.rules.practice,practiced:g.phase==='lobby'?g.practiced:undefined,
-    code:g.code, revision:g.revision, attempt:g.attempt, players:g.players, player,
+    code:g.code, theme:g.theme??'Lagoon', revision:g.revision, attempt:g.attempt, players:g.players, player,
     phase:visible ? g.phase : 'board', slot, rounds, now, remaining:left.length,
     board: role==='phone' || (!host && slot.format!=='board') ? [] : board.map(tile),
     active:visible && clue ? tile(clue) : undefined, played:g.played,

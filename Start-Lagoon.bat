@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0app" || exit /b 1
-set "PORT=43770"
+set "PORT=43780"
 set "DATA_DIR=%CD%\backend\data"
 if defined LAGOON_PORT set "PORT=%LAGOON_PORT%"
 if defined LAGOON_DATA set "DATA_DIR=%LAGOON_DATA%"

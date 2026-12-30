@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { categories, importCategories } from '../lagoon/categories.js';
 import multer from 'multer';
 import { rm } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
@@ -27,6 +28,7 @@ router.use((req,res,next)=>{
   }
   next()
 });
+router.use('/categories', categories);
 router.use('/import/uploads', boardImportsRouter);
 const uploadBackup = multer({
   storage: multer.diskStorage({ destination: (_req, _file, cb) => cb(null, boardUploadDirectory) }),
@@ -57,7 +59,7 @@ router.get('/:id/backup', async (req, res, next) => {
   }
 });
 
-router.post('/import', (req, res, next) => {
+router.post(['/import','/categories/import'], (req, res, next) => {
   const ownerId = getHostUser(req.headers, req.header('X-Host-Passcode'))!.id;
   void prepareBoardUploadDirectory()
     .then(() => reserveTransfer(ownerId, backupReservationBytes(), boardUploadDirectory))
@@ -75,8 +77,10 @@ router.post('/import', (req, res, next) => {
           if (error) return next(error);
           if (!req.file) return res.status(400).json({ error: 'Choose a board backup ZIP to import.' });
           const uploaded = req.file.path;
-          const board = await importBoardBackup(uploaded, ownerId).finally(() =>
+          const library = req.path === '/categories/import';
+          const board = await importBoardBackup(uploaded, ownerId, library ? importCategories : undefined).finally(() =>
             rm(uploaded, { force: true }).catch(error => console.error('Could not remove uploaded backup:', error)));
+          if (library) return res.status(201).json({ count: board.rounds.length });
           res.status(201).json(forEditor(board, getHostUser(req.headers, req.header('X-Host-Passcode'))!));
         } catch (error) {
           const message = error instanceof BoardBackupError ? error.message : 'Could not import this board backup ZIP.';

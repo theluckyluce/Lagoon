@@ -18,7 +18,7 @@ async function main(){
     address=addresses[Number(choice)-1]?.address
   }else address??=addresses[0].address
   if(!addresses.some(i=>i.address===address))throw Error('Choose a listed private address.')
-  const port=Number(env.PORT||43770)
+  const port=Number(env.PORT||43780)
   // Reserve the local preview port before opening the same data directory.
   const local=createServer((_req,res)=>{
     res.writeHead(302,{Location:'http://'+address+':'+port+'/play/setup'})

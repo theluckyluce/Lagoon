@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { Express } from 'express'
 import { copyFile, constants, lstat } from 'node:fs/promises'
 import { uploadedMediaPath, canReadUploadedMedia } from '../storage/mediaAccess.js'
+import { themes } from '../shared/lagoon.js'
 import { settings } from './presets.js'
 import { getBoard } from '../storage/boardStorage.js'
 import { requireHostPasscode } from '../middleware/requireHostPasscode.js'
@@ -26,7 +27,7 @@ const commands = z.object({
 const events = z.discriminatedUnion('type',[
   z.object({type:z.literal('create'), regular:z.union([z.literal(1),z.literal(2)]),
     format:z.enum(['board','sequence']),seconds:z.number().int().min(0).max(600),
-    rules:settings.optional(),boardId:key.optional(),version:z.string().optional(),
+    theme:z.enum(themes).optional(),rules:settings.optional(),boardId:key.optional(),version:z.string().optional(),
     short:z.boolean(),passcode:z.string().max(512).optional()}),
   z.object({type:z.literal('join'),code,name:z.string().trim().min(1).max(20)}),
   z.object({type:z.literal('attach'),code,key}),
@@ -293,7 +294,7 @@ export function registerLagoon(io: Server, data: string, app:Express) {
           const board=msg.boardId?await getBoard(msg.boardId):undefined
           if(msg.boardId&&(!board||!canAccessBoard(board,user.id)||board.updatedAt!==msg.version))
             throw Error('Board unavailable or changed. Reload the library.')
-          const g={...createGame(id,msg.rules??{regular,format,seconds,final:false},short,board??undefined),owner:user.id}
+          const g={...createGame(id,msg.rules??{regular,format,seconds,final:false},short,board??undefined),theme:msg.theme,owner:user.id}
           const created:string[]=[]
           try{
             if(board){

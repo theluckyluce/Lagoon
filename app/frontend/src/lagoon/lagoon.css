@@ -1,5 +1,5 @@
-.lagoon{--ink:#062c35;--paper:#fff6db;--line:#cbd6cf;--teal:#086c69;--display:Impact,'Arial Narrow',sans-serif;min-height:100dvh;background:#eff2eb;color:var(--ink);font:16px/1.4 'Segoe UI',sans-serif}
-.lagoon .lg-teal,.lagoon header,.lg-wait{background:linear-gradient(115deg,#105b60,#062c35 88%);color:var(--paper);--line:#fff6db52}
+.lagoon{--line:color-mix(in srgb,var(--ink) 18%,white);--mist:color-mix(in srgb,var(--tile) 7%,#fafaf7);--wash:color-mix(in srgb,var(--tile) 13%,white);--display:Impact,'Arial Narrow',sans-serif;min-height:100dvh;background:var(--mist);color:var(--ink);font:16px/1.4 'Segoe UI',sans-serif}
+.lagoon .lg-teal,.lagoon header,.lg-wait{background:linear-gradient(115deg,var(--light),var(--ink) 88%);color:var(--paper);--line:var(--faint)}
 .lagoon header,.lagoon .lg-line,.lg-scores,.lg-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .lagoon header{padding:18px 4vw;font-weight:600}
 .lagoon .lg-teal header{background:none;border-bottom:1px solid;padding:1.6vw 0}
@@ -30,13 +30,13 @@
 .lg-note{margin-top:24px}
 .lg-split{display:grid;grid-template-columns:1.8fr minmax(320px,1fr);gap:24px;align-items:start;margin:24px 0}
 .lagoon .lg-panel{border:1px solid var(--line);background:#fffef8;border-radius:18px;padding:clamp(18px,2.4vw,36px);overflow-wrap:anywhere}
-.lagoon .lg-panel.lg-teal{background:linear-gradient(130deg,#105b60,#062c35)}
+.lagoon .lg-panel.lg-teal{background:linear-gradient(130deg,var(--light),var(--ink))}
 .lagoon .lg-line{padding:16px 0;border-top:1px solid var(--line)}
 .lagoon main>.lg-line{border:0;padding:0}
-.lg-options{display:flex;border-radius:40px;padding:4px;background:#dfe9e3}
+.lg-options{display:flex;border-radius:40px;padding:4px;background:var(--wash)}
 .lagoon .lg-options button{padding:8px 15px;white-space:nowrap;border-radius:50px}
 .lagoon button[aria-pressed=true],.lagoon .lg-primary{background:var(--teal);color:var(--paper)}
-.lagoon select,.lagoon input{border:1px solid #aebfb9;border-radius:9px;padding:10px 14px;background:#fffef8;color:var(--ink)}
+.lagoon select,.lagoon input{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:#fffef8;color:var(--ink)}
 .lagoon .lg-primary,.lg-link{display:block;width:100%;margin-top:16px;border-radius:48px;text-align:center;padding:13px}
 .lagoon .lg-primary:disabled{opacity:.45}
 .lagoon .lg-teal .lg-primary{background:var(--paper);color:var(--ink)}
@@ -51,10 +51,10 @@
 .lg-grid>div{flex:1;min-width:0;text-align:center}
 .lagoon .lg-grid button,.lg-cat{width:100%;border-radius:100vw;text-align:center;line-height:1;text-transform:uppercase;font:clamp(16px,1.8vw,28px) var(--display);padding:1em 0;letter-spacing:.02em}
 .lg-cat{border:1px solid;outline:1px solid;outline-offset:3px;font-size:clamp(14px,1.5vw,25px)}
-.lagoon .lg-grid button{background:linear-gradient(105deg,#087b79,#09686d);color:var(--paper);margin-top:20px}
+.lagoon .lg-grid button{background:linear-gradient(105deg,var(--tile),var(--teal));color:var(--paper);margin-top:20px}
 .lagoon .lg-grid button.chosen{color:var(--ink);background:var(--paper);outline:2px solid}
 .lagoon .lg-grid button.spent{opacity:.3}
-.lagoon .lg-grid button:not(:disabled):hover{background:#105b60}
+.lagoon .lg-grid button:not(:disabled):hover{background:var(--light)}
 .lg-scores{border-top:1px solid var(--line);justify-content:space-evenly;padding:16px 0;text-align:center}
 .lg-scores>div{flex:1;min-width:0}
 .lg-scores span{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}

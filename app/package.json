@@ -1,6 +1,6 @@
 {
   "name": "lagoon",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "start cmd /k \"cd backend && set PORT=3002&& npm run dev\" && start cmd /k \"cd frontend && npm run dev\"",

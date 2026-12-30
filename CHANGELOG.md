@@ -1,5 +1,9 @@
 # Lagoon changelog
 
+## 2.0.0 · Categories and themes
+
+Prepare reusable categories in the sidebar, drag them onto independent boards and reorder questions with automatic regular-round scoring. Transfer a library with its uploads by ZIP. Pick one of four room themes. Home uses port 43780 and portable uses 43781. Keep v1 on its original port and data folder. See the [host guide](HOST_GUIDE.md).
+
 ## M10 · Lagoon Portable for Windows x64
 
 The separate portable package runs from a writable folder with a bundled runtime. It includes practice and LAN launchers, offline instructions, verified backups and a shutdown command that waits for pending saves. The original v1.0.0 distribution remains available. See [portable setup and testing](PORTABLE.md).

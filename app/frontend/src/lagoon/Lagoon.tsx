@@ -5,8 +5,9 @@ import Playback,{Preview} from './Playback'
 import Studio from './Studio'
 import Effects from './Effects'
 import { Launch, HostEntries, PhoneEntries, DisplayEntries, type Act } from './Entries'
-import type { Reply, View, Presence } from '@shared/lagoon'
+import { themes,type Theme,type Reply,type View,type Presence } from '@shared/lagoon'
 import './lagoon.css'
+import './composer.css'
 
 const [, , role, code] = location.pathname.split('/')
 const socket = io((import.meta.env.VITE_BACKEND_URL || location.origin) + '/lagoon', {
@@ -15,7 +16,7 @@ const socket = io((import.meta.env.VITE_BACKEND_URL || location.origin) + '/lago
 const storeKey = 'lagoon:'+role+':'+code
 const money = (n:number) => (n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US')
 const round = (v:View) => v.slot.id==='final'?'Final wager':'Round 0'+v.slot.number+(v.slot.id==='custom'?' · Custom':'')
-const joinUrl = (v:View) => location.origin+'/play/phone/'+v.code
+const joinUrl = (v:View) => location.origin+'/play/phone/'+v.code+(v.theme&&v.theme!=='Lagoon'?'#'+v.theme:'')
 const tvUrl = (v:View) => '/play/tv/'+v.code+'#'+v.tvKey
 const winner = (v:View) => v.players.find(p=>p.id===v.winner)?.name
 const sorted = (v:View) => v.players.filter((p,i)=>!p.team||v.players.findIndex(m=>m.team===p.team)===i).map(p=>({...p,name:p.team??p.name})).sort((a,b)=>b.score-a.score)
@@ -231,6 +232,7 @@ function Phone({v,act}:Props){
   </div>
 }
 export default function Lagoon(){
+  const [theme,choose]=useState<Theme>(()=>themes.find(t=>t===(role==='phone'?location.hash.slice(1):localStorage.getItem('lagoon:theme')))??'Lagoon')
   const [v,setView]=useState<View>()
   const [presence,setPresence]=useState<Presence>()
   const [error,setError]=useState('')
@@ -272,8 +274,8 @@ export default function Lagoon(){
   },[])
   const act:Act=(action,tile,extra)=>send({type:'command',command:{action,tile,...extra,attempt:v!.attempt,
     id:crypto.randomUUID?.()??'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=> (crypto.getRandomValues(new Uint8Array(1))[0]%16).toString(16))}})
-  return <div className="lagoon">
-    {role==='join'?<Join/>:!connected?<div className="lg-wait">Connecting…</div>:!code?<Studio send={send}/>:v?.paused?<Paused v={v} act={act}/>:v?
+  return <div className="lagoon" data-theme={v?.theme??theme}>
+    {role==='join'?<Join/>:!connected?<div className="lg-wait">Connecting…</div>:!code?<Studio send={send} theme={theme} choose={t=>{choose(t);localStorage.setItem('lagoon:theme',t)}}/>:v?.paused?<Paused v={v} act={act}/>:v?
       role==='host'?<Host v={v} act={act} presence={presence}/>:role==='tv'?<TV v={v} act={act}/>:<Phone v={v} act={act}/>:
       role==='phone'&&(!localStorage.getItem(storeKey)||error)?<div className="lg-phone lg-teal"><header><Brand/><small>Room {code}</small></header>
         <form className="lg-center" onSubmit={e=>{e.preventDefault()

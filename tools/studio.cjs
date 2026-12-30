@@ -48,9 +48,18 @@ async function run(){
   await h.getByText('Media & recordings').click()
   await field('Question media upload').setInputFiles({name:'one.png',mimeType:'image/png',buffer:PNG.sync.write(new PNG({width:8,height:8}))})
   await h.getByAltText('Question media preview').waitFor()
+  async function fillRemaining(){
+    for(let i=1;i<5;i++){
+      await h.locator('.clue-card').nth(i).click()
+      await fill('Question','Extra '+i)
+      await fill('Answer','Answer '+i)
+    }
+  }
+  await fillRemaining()
   await hit('Regular B')
   await fill('Question','Original B')
   await fill('Answer','Two')
+  await fillRemaining()
   await hit('Custom')
   await fill('Question','Order the oceans')
   await field('Question type').selectOption('ranking')
@@ -134,14 +143,21 @@ async function run(){
   assert.equal(await h.getByRole('button',{name:'2 boards'}).getAttribute('aria-pressed'),'true')
   await hit('Timers')
   assert.equal(await h.getByRole('button',{name:'Auto-close'}).getAttribute('aria-pressed'),'true')
+  async function finishRound(step){
+    for(let i=1;i<=5;i++){
+      if(i>1){await hit('Back to board');await hit('$'+(step*i).toLocaleString('en-US'))}
+      await hit('Show clue & open buzzers');await hit('Close without points')
+    }
+    await hit('Show standings');await hit('Next round')
+  }
   for(const room of [first,second]){
     await h.goto(room)
     await hit('Resume game')
     await see(h,'Original A')
-    await hit('Show clue & open buzzers');await hit('Close without points');await hit('Show standings');await hit('Next round')
+    await finishRound(100)
     if(room===second){
       await hit('$200');await see(h,'Original B')
-      await hit('Show clue & open buzzers');await hit('Close without points');await hit('Show standings');await hit('Next round')
+      await finishRound(200)
       await hit('$100');await see(h,'Pacific → Atlantic')
     }else{
       await hit('Preview');await see(h,'How deep?');await see(h,'42 m')

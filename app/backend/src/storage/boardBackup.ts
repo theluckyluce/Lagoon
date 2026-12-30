@@ -25,6 +25,7 @@ const DATA_DIR = process.env.DATA_DIR ?? './data';
 const MEDIA_DIR = path.join(DATA_DIR, 'media');
 const MANIFEST = 'board.json';
 const VERSION = 1;
+export const LIBRARY_ID = 'lagoon-category-library-v1';
 const MAX_ENTRIES = 10_000;
 
 export class BoardBackupError extends Error {}
@@ -159,7 +160,7 @@ async function readArchive(zip: ZipFile) {
   return { board: data.board, files };
 }
 
-export async function importBoardBackup(zipPath: string, ownerId = LOCAL_OWNER): Promise<Board> {
+export async function importBoardBackup(zipPath: string, ownerId = LOCAL_OWNER, save: (board: Board, owner: string) => Promise<Board> = createBoard): Promise<Board> {
   await prepareBoardUploadDirectory();
   const staging = await fs.mkdtemp(path.join(boardUploadDirectory, 'import-'));
   const published: string[] = [];
@@ -170,6 +171,7 @@ export async function importBoardBackup(zipPath: string, ownerId = LOCAL_OWNER):
     try {
       const archive = await readArchive(zip);
       board = archive.board;
+      if (board.id === LIBRARY_ID && save === createBoard) throw new BoardBackupError('Import this library from the board editor.');
       const references = mediaReferences(board);
       for (const { filename } of references) {
         if (!archive.files.has(filename)) throw new BoardBackupError(`Backup is missing media: ${filename}`);
@@ -203,7 +205,7 @@ export async function importBoardBackup(zipPath: string, ownerId = LOCAL_OWNER):
       published.push(ownerFile);
       await fs.writeFile(ownerFile, JSON.stringify({ ownerId }), { flag: 'wx' });
     }
-    return await createBoard(board, ownerId);
+    return await save(board, ownerId);
   } catch (error) {
     await Promise.all(published.map(filename => fs.rm(filename, { force: true })));
     throw error;

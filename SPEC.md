@@ -1,8 +1,16 @@
 # Lagoon game night — v1.0.0 product specification
 
-Lagoon is a self-hosted browser quiz for 6–10 guests on a trusted home network. Version 1.0.0 supports a Windows host PC, a TV and players’ phones. Friday Night is sample content.
+Lagoon is a self-hosted browser quiz for 6–10 guests on a trusted home network. Version 2.0.0 supports a Windows host PC, a TV and players’ phones. Friday Night is sample content.
 
 See the [technical architecture](ARCHITECTURE.md) for design decisions and the [implementation plan](PLAN.md) for milestone checks and release verification. The interactive studies remain separate from the application.
+
+## Board editor and presentation
+
+The host can prepare a searchable library of reusable categories independently of any board. New regular columns have five questions. The library persists on the host across browsers and boards. Import and export a library ZIP with its uploaded media. Preserve existing entries on name collisions.
+
+Placing a category creates an independent column. Move entire columns and reorder questions within a column by insertion, with button controls as an alternative to dragging. Keep answers, wager settings and media attached. Regular A uses $100 times the row number, Regular B uses $200 times the row number. Preserve custom scoring and sequence controls. Only an explicit library save changes the reusable version.
+
+Offer Lagoon, Atlantic, Violet and Mulberry in setup and editing. Save the selected theme with each new room for presentation on the host, TV and phones. Existing rooms without a theme use Lagoon.
 
 ## Session setup
 

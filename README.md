@@ -1,15 +1,15 @@
-# Lagoon
+# Lagoon 2.0
 
 Host a quiz night for up to ten players on a trusted local network. Run Lagoon on a Windows PC, show the questions on a TV and let guests scan a QR code to play in their phone browsers. The host sees answers and judging controls privately.
 
 ## Choose an edition
 
-Download the ZIP for your edition and extract the entire folder. Each ZIP has a matching SHA-256 checksum under [Releases](https://github.com/theluckyluce/Lagoon/releases). The portable ZIP includes its own runtime. GitHub’s automatic source archives require a build.
+Extract the full v2 ZIP into a new folder. Each local package has a SHA-256 checksum. Older [published releases](https://github.com/theluckyluce/Lagoon/releases) have separate downloads. See [building a board](HOST_GUIDE.md#build-a-board) for categories, themes and USB transfers.
 
 | Edition | Best for | First launch |
 |---|---|---|
-| [Portable for Windows x64](https://github.com/theluckyluce/Lagoon/releases/download/portable-v1.0.0/Lagoon-Portable-1.0.0-win-x64.zip) | Playing from a writable USB drive or folder | Run **Start Lagoon.bat** for network play or **Start Practice.bat** on one PC. No installation needed. See the [portable guide](PORTABLE.md). |
-| [Windows home edition](https://github.com/theluckyluce/Lagoon/releases/download/v1.0.0/Lagoon-1.0.0-Windows.zip) | A regular host PC | Install Node.js 24+ with npm. Run **Install-Lagoon.bat** once with internet access, then **Start-Lagoon-Home.bat** or **Start-Lagoon.bat** for practice. |
+| Portable for Windows x64 | Playing from a writable USB drive or folder | Run **Start Lagoon.bat** for network play or **Start Practice.bat** on one PC. No installation needed. See the [portable guide](PORTABLE.md). |
+| Windows home edition | A regular host PC | Install Node.js 24+ with npm. Run **Install-Lagoon.bat** once with internet access, then **Start-Lagoon-Home.bat** or **Start-Lagoon.bat** for practice. |
 
 If you already host Lagoon, [back up your games](RECOVERY.md#back-up-the-entire-windows-installations-game-data) before [updating](INSTALL.md#update-an-existing-installation).
 

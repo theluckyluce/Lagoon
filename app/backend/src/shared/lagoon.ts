@@ -50,7 +50,10 @@ export type RoundInput={
   rows?:ResultRow[]; publicRow?:ResultRow; results?:ResultRow[]
 }
 export type HistoryItem={at:number;round:string;clue:string;name:string;delta:number;score:number;action:Action}
+export const themes=['Lagoon','Atlantic','Violet','Mulberry'] as const
+export type Theme=typeof themes[number]
 export type View = {
+  theme?:Theme
   selector?:string; upcoming?:Pick<Tile,'category'|'value'>
   effects?:{volume:number}
   storageError?:boolean; paused?:boolean; frozen?:number; history?:HistoryItem[]

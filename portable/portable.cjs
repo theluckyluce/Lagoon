@@ -12,7 +12,7 @@ const archive = require('./archive.cjs')
 const root = path.dirname(__dirname)
 const data = path.join(root, 'Data')
 const backups = path.join(root, 'Backups')
-const port = 43770
+const port = 43781
 const mode = process.argv[2]
 
 function networks(interfaces = os.networkInterfaces()) {
@@ -66,7 +66,7 @@ async function main() {
   if (!['play','practice','backup'].includes(mode)) throw Error('Use a launcher in the Lagoon Portable folder.')
   // Windows releases the named pipe even after a crash. Backups and play share the same lock.
   const lock = net.createServer(socket => socket.destroy())
-  lock.listen('\\\\.\\pipe\\LagoonPortable-43770')
+  lock.listen('\\\\.\\pipe\\LagoonPortable-43781')
   try {
     await once(lock, 'listening')
   } catch (err) {
@@ -122,7 +122,7 @@ async function main() {
 
 if (require.main === module) main().catch(err => {
   const hints = {
-    EADDRINUSE:'Port 43770 is busy. Close other Lagoon servers and try again.',
+    EADDRINUSE:'Port 43781 is busy. Close other Lagoon servers and try again.',
     ENOSPC:'The drive is full. Free space before retrying.',
     EROFS:'Use a writable drive.', EACCES:'Check write permission and network access.',
     EPERM:'Check write permission and computer restrictions.'

@@ -42,7 +42,7 @@ async function start(cwd, name) {
     if (state.log.includes('press Enter to stop and back up.')) {
       const url = new URL(state.log.match(/Host page: (\S+)/)[1]).origin
       const pass = state.log.match(/for this launch\s+(\S+)/)?.[1]
-      assert.equal(new URL(url).port,'43770')
+      assert.equal(new URL(url).port,'43781')
       return {url, pass}
     }
     await delay(50)
@@ -84,7 +84,7 @@ async function verify() {
   console.log('PASS package checksum, empty data, no system Node, network filtering and early stop')
 
   const {url,pass} = await start(home,'Start Practice')
-  assert(!pass && url==='http://127.0.0.1:43770')
+  assert(!pass && url==='http://127.0.0.1:43781')
   const blocked=batch('Backup Games')
   assert.equal(blocked.status,1)
   assert.match(blocked.stderr,/already running/)
@@ -107,6 +107,13 @@ async function verify() {
     }]}))
     const board=await host.request.post(url+'/api/boards',{data:{name:'USB game',rounds}})
     assert(board.ok())
+    const category=await host.request.post(url+'/api/boards/categories',{data:rounds[0].categories[0]})
+    assert(category.ok())
+    const library=await host.request.get(url+'/api/boards/categories/export')
+    assert(library.ok())
+    const imported=await host.request.post(url+'/api/boards/categories/import',{multipart:{file:{
+      name:'categories.zip',mimeType:'application/zip',buffer:await library.body()}}})
+    assert(imported.ok())
     const click=name=>host.getByRole('button',{name,exact:true}).click()
     await host.goto(url)
     await click('Board library'); await click('Use board'); await click('1 board')
@@ -152,6 +159,11 @@ async function verify() {
     const rooms='/api/lagoon/rooms'
     assert.equal((await fetch(lan.url+rooms)).status,401)
     const get=async endpoint=>(await fetch(lan.url+endpoint,{headers:{'X-Host-Passcode':lan.pass}})).json()
+    assert.equal((await fetch(lan.url+'/api/boards/categories')).status,401)
+    assert.equal((await fetch(lan.url+'/api/boards/categories/export')).status,401)
+    const categories=await get('/api/boards/categories')
+    assert.deepEqual(categories.map(c=>c.name),['Travel','Travel (2)'])
+    assert.notEqual(categories[0].questions[0].mediaUrl,categories[1].questions[0].mediaUrl)
     const list=await get(rooms)
     assert.equal(list.length,1)
     assert.equal(list[0].code,game.code)
@@ -162,7 +174,7 @@ async function verify() {
     assert.equal(guest.headers.get('location'),'/play/join')
     await stop()
     assert(!fs.existsSync(trap))
-    console.log('PASS changed drive letter, LAN authentication, guest URL and persisted room, board, preset and media')
+    console.log('PASS changed drive letter, LAN authentication, guest URL and persisted room, board, category library, preset and media')
   } finally {
     try { if(running)await stop() }
     finally { execFileSync(subst,[drive,'/d'],{windowsHide:true}) }

@@ -1,21 +1,15 @@
 import { useState,useEffect } from 'react'
 import { getStoredPasscode, hostFetch } from '../lib/hostAuth'
-import { builtins,schedule,type Preset,type Reply,type SavedRoom } from '@shared/lagoon'
+import { themes,type Theme,builtins,schedule,type Preset,type Reply,type SavedRoom } from '@shared/lagoon'
 import type { BoardSummary,EditableBoard } from '@shared/types'
 import { boardError,roles } from '@shared/author'
+import {api} from './studioApi'
 import Editor,{draft,type Draft} from './Editor'
 import Rules from './Rules'
 import SavedGames from './SavedGames'
 
 const presets='/api/lagoon/presets', boards='/api/boards'
-async function api<T>(url:string,method='GET',body?:unknown,version?:string):Promise<T>{
-  const form=body instanceof FormData
-  const res=await hostFetch(url,{method,headers:{...(!form&&body?{'Content-Type':'application/json'}:{}),...(version?{'X-Board-Version':version}:{})},
-    body:form?body:JSON.stringify(body)})
-  if(!res.ok)throw Error((await res.json().catch(()=>null))?.error??'Could not complete the request.')
-  return res.status===204?undefined as T:res.json()
-}
-export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>void}){
+export default function Studio({send,theme,choose}:{theme:Theme;choose:(t:Theme)=>void;send:(data:object,ok:(r:Reply)=>void)=>void}){
   const [page,show]=useState<'setup'|'library'|'editor'|'saved'>('setup')
   const [list,library]=useState<BoardSummary[]>([])
   const [editing,editSource]=useState<EditableBoard>()
@@ -81,7 +75,7 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
     })
   }
   function create(){
-    send({type:'create',regular:rules.regular,format:rules.format,seconds:rules.seconds,rules,short,
+    send({type:'create',theme,regular:rules.regular,format:rules.format,seconds:rules.seconds,rules,short,
       boardId:board?.id,version:board?.updatedAt,passcode:getStoredPasscode()??undefined},r=>{
         localStorage.setItem('lagoon:host:'+r.code,r.key!)
         localStorage.setItem('lagoon:last',r.code!)
@@ -96,7 +90,10 @@ export default function Studio({send}:{send:(data:object,ok:(r:Reply)=>void)=>vo
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   }
   return <div className="lg-desk lg-studio">
-    <header><b className="lg-brand">Lagoon</b>{page==='setup'&&<button disabled={busy} onClick={()=>{show('saved');void run(refreshRooms)}}>Saved games</button>}{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
+    <header><b className="lg-brand">Lagoon</b>
+      <div className="theme-picker" role="group" aria-label="Game theme">{themes.map(t=>
+        <button key={t} data-theme={t} aria-label={t+' theme'} title={t} aria-pressed={theme===t} onClick={()=>choose(t)}><i/>{theme===t&&t}</button>
+      )}</div>{page==='setup'&&<button disabled={busy} onClick={()=>{show('saved');void run(refreshRooms)}}>Saved games</button>}{page!=='editor'&&<button onClick={()=>show(page==='setup'?'library':'setup')}>{page==='setup'?'Board library':'Game setup'}</button>}</header>
     <main>
     {unreadable&&<p role="alert">Some saves could not be read. Stop the launcher and check your backup before changing saved games.</p>}
     {rooms.some(r=>r.damaged)&&page!=='saved'&&<p role="alert">A save needs recovery. Open Saved games to review the previous copy.</p>}
