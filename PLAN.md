@@ -1,6 +1,6 @@
 # Lagoon implementation plan
 
-**Lagoon 2.0.0 · M11** adds a reusable category library, drag-and-drop editing and four room themes. See the [host guide](HOST_GUIDE.md#build-a-board).
+**Lagoon 2.0.0 · M11 complete.** Automated checks and physical testing passed. See the [host guide](HOST_GUIDE.md#build-a-board) for reusable categories, drag-and-drop editing and four room themes.
 
 **Lagoon 1.0.0 · Windows release complete.** M0 through M9 are complete. See [installation](INSTALL.md) and the [host guide](HOST_GUIDE.md) to start playing.
 
@@ -174,14 +174,14 @@ The Windows production build passed with Node.js 26.15.0. All 66 frontend and 10
 
 The [portable test](tools/test-portable.cjs) passed on the extracted ZIP with no system Node or npm on the launchers’ PATH. It covered a queued stop during startup, offline host assets, an uploaded image, judging, a verified backup with clients connected, standalone backup, restore and overwrite refusal. A temporary Windows drive mapping tested a new drive letter, host authentication, guest joining address and access to the same data. The test suppresses automatic browser launch and uses Chromium directly.
 
-## M11 — Lagoon 2.0
+## M11 — Lagoon 2.0 (complete)
 
 - [x] Preserve v1 separately and verify a fresh rollback backup.
 - [x] Store reusable categories by host account with cross-browser refresh, edit conflict checks and additive ZIP import including uploaded media.
 - [x] Support batch entry, filtering, drag and button controls, independent board copies, explicit library updates and automatic A/B values. Retain the custom round and sequence.
 - [x] Apply Lagoon, Atlantic, Violet and Mulberry throughout the studio and persist the room choice across host, TV and phones.
 - [x] Build both editions with Node 26.15.0. Pass 69 frontend and 107 backend tests, baseline, Lagoon, studio, composer, buzz, entries, saved games, ten-player release, recovery, LAN and portable checks on disposable data. Verify 30-category search, stale edits, insertion moves, isolated copies, room colors, uploaded media ZIP transfer, authenticated portable access and restore after a drive-letter change.
-- [ ] Physical v2 check on a TV, phones and a removable drive. Earlier physical results cover v1.
+- [x] The host completed physical testing of Lagoon 2.0 and reported that everything worked well.
 
 ## Future home-server migration
 

@@ -4,12 +4,14 @@ Host a quiz night for up to ten players on a trusted local network. Run Lagoon o
 
 ## Choose an edition
 
-Extract the full v2 ZIP into a new folder. Each local package has a SHA-256 checksum. Older [published releases](https://github.com/theluckyluce/Lagoon/releases) have separate downloads. See [building a board](HOST_GUIDE.md#build-a-board) for categories, themes and USB transfers.
+Download an edition below and extract the full ZIP into a new folder. The [2.0.0 release](https://github.com/theluckyluce/Lagoon/releases/tag/v2.0.0) includes SHA-256 checksums. See [building a board](HOST_GUIDE.md#build-a-board) for categories, themes and USB transfers.
 
 | Edition | Best for | First launch |
 |---|---|---|
-| Portable for Windows x64 | Playing from a writable USB drive or folder | Run **Start Lagoon.bat** for network play or **Start Practice.bat** on one PC. No installation needed. See the [portable guide](PORTABLE.md). |
-| Windows home edition | A regular host PC | Install Node.js 24+ with npm. Run **Install-Lagoon.bat** once with internet access, then **Start-Lagoon-Home.bat** or **Start-Lagoon.bat** for practice. |
+| [Portable for Windows x64](https://github.com/theluckyluce/Lagoon/releases/download/v2.0.0/Lagoon-Portable-2.0.0-win-x64.zip) | Playing from a writable USB drive or folder | Run **Start Lagoon.bat** for network play or **Start Practice.bat** on one PC. No installation needed. See the [portable guide](PORTABLE.md). |
+| [Windows home edition](https://github.com/theluckyluce/Lagoon/releases/download/v2.0.0/Lagoon-2.0.0-Windows.zip) | A regular host PC | Install Node.js 24+ with npm. Run **Install-Lagoon.bat** once with internet access, then **Start-Lagoon-Home.bat** or **Start-Lagoon.bat** for practice. |
+
+Version 1.0 remains available for [Windows home](https://github.com/theluckyluce/Lagoon/releases/tag/v1.0.0) and [Portable](https://github.com/theluckyluce/Lagoon/releases/tag/portable-v1.0.0). Keep the two versions in separate folders with separate copies of your saved games.
 
 If you already host Lagoon, [back up your games](RECOVERY.md#back-up-the-entire-windows-installations-game-data) before [updating](INSTALL.md#update-an-existing-installation).
 
